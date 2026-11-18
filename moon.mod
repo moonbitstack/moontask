@@ -45,5 +45,5 @@ import {
   "moonbitlang/async@0.22.5",
   "moonbitstack/moonstate@0.1.1",
   "moonbitstack/moonast@0.3.0",
-  "moonbitlang/parser@0.4.8",
+  "moonbitlang/parser@0.4.9",
 }

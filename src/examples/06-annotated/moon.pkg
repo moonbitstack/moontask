@@ -4,7 +4,6 @@ import {
   "moonbitstack/moontask",
   "moonbitstack/moontask/wait",
   "moonbitlang/async",
-  "moonbitlang/core/json",
 }
 
 // The runtime that drives an `async fn main` is native only, so these examples
