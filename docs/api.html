@@ -423,7 +423,7 @@
 <pre class="sig">pub fn Chord::equal(Self, Self) -&gt; Bool</pre>
 </article>
 <article class="api-entry">
-<pre class="sig">pub fn Chord::from_json(@json.Json, @json.JsonPath) -&gt; Self raise @json.JsonDecodeError</pre>
+<pre class="sig">pub fn Chord::from_json(@json.Json, @json.DecodeContext) -&gt; Self raise @json.JsonDecodeError</pre>
 </article>
 <article class="api-entry">
 <pre class="sig">pub fn Chord::not_equal(Self, Self) -&gt; Bool</pre>
@@ -458,7 +458,7 @@
 <p><code>queue</code> is what the broker knows and the envelope names, so a message read off a list is told which list it came from.</p></div>
 </article>
 <article class="api-entry">
-<pre class="sig">pub fn Message::from_json(@json.Json, @json.JsonPath) -&gt; Self raise @json.JsonDecodeError</pre>
+<pre class="sig">pub fn Message::from_json(@json.Json, @json.DecodeContext) -&gt; Self raise @json.JsonDecodeError</pre>
 </article>
 <article class="api-entry">
 <pre class="sig">pub fn Message::is_due(Self, Int64) -&gt; Bool</pre>
@@ -507,7 +507,7 @@
 <div class="doc"><p>| An outcome read back from Celery&#x27;s result backend.</p></div>
 </article>
 <article class="api-entry">
-<pre class="sig">pub fn Outcome::from_json(@json.Json, @json.JsonPath) -&gt; Self raise @json.JsonDecodeError</pre>
+<pre class="sig">pub fn Outcome::from_json(@json.Json, @json.DecodeContext) -&gt; Self raise @json.JsonDecodeError</pre>
 </article>
 <article class="api-entry">
 <pre class="sig">pub fn Outcome::not_equal(Self, Self) -&gt; Bool</pre>
