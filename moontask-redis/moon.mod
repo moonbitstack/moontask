@@ -27,7 +27,7 @@ description = "Redis broker and result store for moontask: queues in list and so
 source = "src"
 
 import {
-  "moonbitstack/moontask@0.2.0",
-  "moonbitstack/moonredis@0.2.1",
+  "moonbitstack/moontask@0.2.1",
+  "moonbitstack/moonredis@0.2.2",
   "moonbitlang/async@0.22.5",
 }
