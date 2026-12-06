@@ -197,15 +197,23 @@
   }
 
   var faces = [];
-  function quad(points, fill, stroke, alpha) {
+  var currentLayer = 2;
+  function quad(points, fill, stroke, alpha, layer) {
     var pts = points.map(function (p) { return project(p[0], p[1], p[2]); });
     var depth = 0;
     for (var i = 0; i < pts.length; i++) depth += pts[i].d;
-    faces.push({ pts: pts, fill: fill, stroke: stroke, alpha: alpha === undefined ? 1 : alpha, d: depth / pts.length });
+    faces.push({
+      pts: pts,
+      fill: fill,
+      stroke: stroke,
+      alpha: alpha === undefined ? 1 : alpha,
+      d: depth / pts.length,
+      layer: layer === undefined ? currentLayer : layer
+    });
   }
 
   // A box with an optional rotation around its own vertical axis: eight corners,
-  // six faces, each shaded by how much it faces the light.
+  // visible faces only (backface-culled), each shaded by how much it faces the light.
   function box(cx, cy, cz, w, h, d, fill, yaw, alpha) {
     yaw = yaw || 0;
     var hw = w / 2, hh = h / 2, hd = d / 2;
@@ -224,11 +232,13 @@
       var f = 0.78 + 0.30 * Math.max(0, lit) - 0.10 * Math.max(0, -lit);
       return tint(fill, f, alpha);
     }
-    // All six faces go in and the painter's algorithm decides: on a convex box
-    // the faces nearest the camera are drawn last and cover the ones behind, so
-    // no culling test is needed and none can be wrong.
     function face(a, b, e, f, n) {
-      quad([c[a], c[b], c[e], c[f]], shade(n[0], n[1], n[2]));
+      var p0 = c[a], p2 = c[e];
+      var vx = view.eye.x - (p0[0] + p2[0]) * 0.5;
+      var vy = view.eye.y - (p0[1] + p2[1]) * 0.5;
+      var vz = view.eye.z - (p0[2] + p2[2]) * 0.5;
+      if (n[0] * vx + n[1] * vy + n[2] * vz <= 0) return;
+      quad([c[a], c[b], c[e], c[f]], shade(n[0], n[1], n[2]), undefined, alpha);
     }
     face(4, 5, 6, 7, [0, 1, 0]);
     face(0, 1, 2, 3, [0, -1, 0]);
@@ -258,21 +268,27 @@
   var pressX = 0.35, pressZ = -0.1;
 
   function drawFloor(t) {
-    // table
+    // Layer 0: table slab and apron stay beneath everything on the bench.
+    currentLayer = 0;
     box(0, 0.16, 0.2, 9.6, 0.32, 5.6, PAL.table);
-    // table apron, so the slab reads as furniture rather than a plane
     box(0, -0.16, 0.2, 9.2, 0.30, 5.2, PAL.tableEdge);
 
-    // hopper: a shallow open tray, four walls and a floor
+    // Layer 1: flat surface pads (tray floor, press bed, return lane, line base)
+    // stay beneath cards and tall fixtures.
+    currentLayer = 1;
     box(-3.35, 0.32, -0.35, 2.5, 0.10, 2.0, PAL.wood);
+    box(pressX, 0.40, pressZ, 2.0, 0.14, 1.5, PAL.steelEdge);
+    box(2.75, 0.44, 1.72, 3.72, 0.14, 0.70, PAL.wood);
+    box(-1.35, 0.42, 1.55, 4.2, 0.08, 0.45, PAL.woodDark);
+
+    // Layer 2: upright fixtures, moving press head, clock, and cards.
+    currentLayer = 2;
     box(-4.58, 0.56, -0.35, 0.10, 0.52, 2.0, PAL.wood);
     box(-2.12, 0.56, -0.35, 0.10, 0.52, 2.0, PAL.wood);
     box(-3.35, 0.56, -1.32, 2.5, 0.52, 0.10, PAL.wood);
     box(-3.35, 0.56, 0.62, 2.5, 0.52, 0.10, PAL.wood);
 
-    // the press: a bed plate, four posts, a crossbar, and the head that comes
-    // down on the card
-    box(pressX, 0.40, pressZ, 2.0, 0.14, 1.5, PAL.steelEdge);
+    // the press: four posts, a crossbar, and the head that comes down on the card
     box(pressX - 0.80, 1.55, pressZ - 0.60, 0.13, 2.4, 0.13, PAL.steel);
     box(pressX - 0.80, 1.55, pressZ + 0.60, 0.13, 2.4, 0.13, PAL.steel);
     box(pressX + 0.80, 1.55, pressZ - 0.60, 0.13, 2.4, 0.13, PAL.steel);
@@ -284,14 +300,10 @@
     box(pressX, headY, pressZ, 1.36, 0.22, 1.04, PAL.brass);
     box(pressX, headY - 0.17, pressZ, 1.04, 0.14, 0.76, PAL.seal);
 
-    // the line: two posts, a rail the finished cards hang from, and a board
+    // the line: two posts and the rail the finished cards hang from
     box(0.95, 1.30, 1.72, 0.12, 2.4, 0.12, PAL.steel);
     box(4.55, 1.30, 1.72, 0.12, 2.4, 0.12, PAL.steel);
     box(2.75, 2.42, 1.72, 3.72, 0.10, 0.10, PAL.steel);
-    box(2.75, 0.44, 1.72, 3.72, 0.14, 0.70, PAL.wood);
-
-    // the return lane: a rail behind the press, back to the tray
-    box(-1.35, 0.72, 1.55, 4.2, 0.08, 0.45, PAL.woodDark);
 
     // the bin for a revoked card
     box(-2.05, 0.44, 2.15, 1.1, 0.5, 0.9, PAL.woodDark);
@@ -377,6 +389,7 @@
       if (age < 0) { card.alpha = 0; continue; }
       card.alpha = Math.min(1, age / 240);
       card.tag = null;
+      card.hung = false;
       var trayY = TRAY.y + Math.min(waiting, 4) * 0.07;
       if (!card.settle) {
         card.x = TRAY.x; card.z = TRAY.z; card.y = trayY;
@@ -607,6 +620,7 @@
       }
       if (clockMs > span * 0.9 + data.events.length * 260 + 6000) {
         clockMs = 0; next = 0;
+        cards.length = 0; settled = 0; retries = 0; revoked = 0;
       }
     }
     if (started) {
@@ -633,7 +647,10 @@
     placeCards(clockMs);
     for (var i = 0; i < cards.length; i++) drawCard(cards[i]);
 
-    faces.sort(function (a, b) { return b.d - a.d; });
+    faces.sort(function (a, b) {
+      if (a.layer !== b.layer) return a.layer - b.layer;
+      return b.d - a.d;
+    });
     ctx.lineJoin = "round";
     for (var f = 0; f < faces.length; f++) {
       var face = faces[f];

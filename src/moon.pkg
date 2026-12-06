@@ -18,3 +18,15 @@ import {
 import {
   "moonbitlang/async",
 } for "test"
+
+warnings = "-unused_package"
+
+options(
+  targets: {
+    "canvas_test.mbt": [ "native", "wasm", "js" ],
+    "memory_test.mbt": [ "native", "wasm", "js" ],
+    "policy_test.mbt": [ "native", "wasm", "js" ],
+    "schedule_test.mbt": [ "native", "wasm", "js" ],
+    "schedule_within_test.mbt": [ "native", "wasm", "js" ],
+  },
+)
