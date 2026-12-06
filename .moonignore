@@ -8,3 +8,4 @@ integration/
 
 # Examples are read in the repository and run in CI; they do not ship.
 src/examples/
+src/interop/

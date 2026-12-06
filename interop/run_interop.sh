@@ -10,7 +10,7 @@ set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/.." && pwd)"
 PY="${PY:-$HOME/.celery-venv/bin/python}"
-BRIDGE="$REPO/_build/native/debug/build/moonbitstack/moontask-redis/example/example.exe"
+BRIDGE="$REPO/_build/native/debug/build/moonbitstack/moontask/interop/celery_bridge/celery_bridge.exe"
 R="docker exec ct-redis redis-cli"
 
 docker rm -f ct-redis >/dev/null 2>&1

@@ -1,6 +1,6 @@
 name = "moonbitstack/moontask"
 
-version = "0.2.2"
+version = "0.3.0"
 
 readme = "README.md"
 
@@ -34,7 +34,7 @@ keywords = [
   "moonbit",
 ]
 
-description = "Task queues and schedules for MoonBit: workers, retries, periodic beats, and the chain, group and chord canvas. Brokers and result stores are separate modules."
+description = "Task queues and schedules for MoonBit: workers, retries, periodic beats, and the chain, group and chord canvas, with Redis, SQL, and ASGI admin subpackages."
 
 source = "src"
 
@@ -46,4 +46,7 @@ import {
   "moonbitstack/moonstate@0.2.3",
   "moonbitstack/moonast@0.3.3",
   "moonbitlang/parser@0.4.9",
+  "moonbitstack/moonasgi@0.13.0",
+  "moonbitstack/moonredis@0.3.0",
+  "moonbitstack/moondb@0.3.3",
 }

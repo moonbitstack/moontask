@@ -12,3 +12,14 @@ import {
   "moonbitlang/core/encoding/utf8",
   "moonbitlang/core/json",
 }
+
+import {
+  "moonbitstack/moonasgi/testing",
+  "moonbitlang/async",
+} for "test"
+
+warnings = "-29"
+
+options(
+  targets: { "admin_test.mbt": [ "native" ] },
+)

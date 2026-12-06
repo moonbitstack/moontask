@@ -2,7 +2,7 @@ import {
   "moonbitstack/moontask",
   "moonbitstack/moontask/spec",
   "moonbitstack/moontask/wait",
-  "moonbitstack/moontask-redis/redis",
+  "moonbitstack/moontask/redis",
   "moonbitstack/moonredis",
   "moonbitstack/moonredis/socket",
   "moonbitlang/async",

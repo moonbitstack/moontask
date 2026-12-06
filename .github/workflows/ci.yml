@@ -128,14 +128,12 @@ jobs:
           echo "::error::no redis on 127.0.0.1:6379"
           exit 1
 
-      - name: moon test (redis module, live server)
-        working-directory: moontask-redis
+      - name: moon test (redis subpackage, live server)
         run: |
-          moon check --target native --deny-warn
-          moon test --target native
+          moon check --target native --deny-warn src/redis
+          moon test --target native -p moonbitstack/moontask/redis
 
       - name: lint (fmt is clean)
-        working-directory: moontask-redis
         run: |
           moon fmt && git diff --exit-code
 
@@ -225,13 +223,13 @@ jobs:
 
       - name: moon check (the module on every target, the live modules here)
         run: |
-          moon check --target all --deny-warn moontask-sql/src/sql
+          moon check --target all --deny-warn src/sql
           moon check --target native --deny-warn integration/sql-live/src/live
           moon check --target native --deny-warn integration/sqlite-live/src/live
 
       - name: the store and the run records against a real server
         run: |
-          moon test --target native -p moonbitstack/moontask-sql/sql
+          moon test --target native -p moonbitstack/moontask/sql
           moon test --target native -p moonbitstack/moontask-sql-live/live
 
       - name: the same store against a real SQLite

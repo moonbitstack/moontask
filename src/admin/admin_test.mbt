@@ -132,7 +132,7 @@ async test "the result report shows the state a run is in" {
       _ => fail("the report is json")
     }
   assert_eq(pending.field("state"), Some(Json::string("PENDING")))
-  broker.store(id, @spec.outcome_succeeded(Json::number(1.0), 0, 1_000_000L))
+  broker.store(id, @tspec.outcome_succeeded(Json::number(1.0), 0, 1_000_000L))
   let done = client.get("/api/results/" + id).json() catch {
       _ => fail("the report is json")
     }
@@ -150,7 +150,7 @@ async test "revoking from the page marks the run" {
   let response = client.post("/api/results/" + id + "/revoke")
   assert_eq(response.status, 200)
   match broker.fetch(id) {
-    Some(outcome) => assert_eq(outcome.state, @spec.Revoked)
+    Some(outcome) => assert_eq(outcome.state, @tspec.Revoked)
     None => fail("the run was not marked")
   }
 }

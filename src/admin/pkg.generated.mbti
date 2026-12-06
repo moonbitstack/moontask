@@ -1,5 +1,5 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "moonbitstack/moontask-admin/admin"
+package "moonbitstack/moontask/admin"
 
 import {
   "moonbitstack/moontask",

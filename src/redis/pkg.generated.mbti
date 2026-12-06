@@ -1,5 +1,5 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "moonbitstack/moontask-redis/redis"
+package "moonbitstack/moontask/redis"
 
 import {
   "moonbitlang/async",

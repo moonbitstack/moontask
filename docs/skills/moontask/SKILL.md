@@ -5,7 +5,7 @@ description: Task queues, retries, periodic beats, workflows and the chain/group
 
 # moontask
 
-Install `moonbitstack/moontask` for the queue, and `moonbitstack/moontask-redis` or `moonbitstack/moontask-sql` when the queue crosses processes or the results must outlive one. Import `moonbitstack/moontask` for the queue itself and `moontask/spec` for the contracts.
+Install `moonbitstack/moontask` (which includes `moontask/redis`, `moontask/sql`, and `moontask/admin` subpackages; unused subpackages are not compiled). Import `moonbitstack/moontask` for the queue itself and `moontask/spec` for the contracts.
 
 ## Run a task in the same process
 
@@ -205,7 +205,7 @@ The queue is the list named after it, the payload is Celery's envelope, and the 
 import {
   "moonbitstack/moontask",
   "moonbitstack/moontask/flow",
-  "moonbitstack/moontask-sql/sql",
+  "moonbitstack/moontask/sql",
   "moonbitstack/moonpostgres",
 }
 

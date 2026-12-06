@@ -95,9 +95,9 @@ Three further modules live beside it, each with its own `moon.mod` so a queue th
 
 | Module | What it is |
 |:--|:--|
-| `moontask-redis` | A broker and result store on Redis, with per-consumer leases and recovery of a worker that stopped — or on Celery's own key layout, so one queue can be shared with a Celery worker |
-| `moontask-sql` | A result store and a workflow run log on SQL, over any `moondb` async driver, so the same code runs on SQLite, MySQL and PostgreSQL |
-| `moontask-admin` | A management interface as an ASGI application: a page, reports, sending, revoking, and a live stream of counts |
+| `moontask/redis` | A broker and result store on Redis, with per-consumer leases and recovery of a worker that stopped — or on Celery's own key layout, so one queue can be shared with a Celery worker |
+| `moontask/sql` | A result store and a workflow run log on SQL, over any `moondb` async driver, so the same code runs on SQLite, MySQL and PostgreSQL |
+| `moontask/admin` | A management interface as an ASGI application: a page, reports, sending, revoking, and a live stream of counts |
 ## A task's policy
 
 | Field | Meaning | Default |
@@ -210,18 +210,18 @@ Three things are worth knowing about the arguments. A step that waits for nothin
 
 `backfill(start, end)` runs every instant the flow's schedule names in a window, each as its own run, and one that fails does not stop the ones behind it. `catchup` fills the instants a late start skipped, from the last run the flow knows about — in this process, or in the recorder when there is one. Give a flow a saver with `keep(saver)` and a run interrupted halfway resumes at the step it stopped on.
 
-A run answers `Run`, whose `status` says whether every step settled, and the record keeps the answers even when one did not. `record(recorder)` writes each run as it ends; `moontask-sql` implements the recorder over a table.
+A run answers `Run`, whose `status` says whether every step settled, and the record keeps the answers even when one did not. `record(recorder)` writes each run as it ends; `moontask/sql` implements the recorder over a table.
 
 ## Results and run records on SQL
 
-`moontask-sql` is a result store and a recorder on one connection. The driver is yours, so the same code runs on SQLite, MySQL and PostgreSQL; nothing here opens a socket.
+`moontask/sql` is a result store and a recorder on one connection. The driver is yours, so the same code runs on SQLite, MySQL and PostgreSQL; nothing here opens a socket.
 
 <!-- nocheck -->
 ```moonbit
 import {
   "moonbitstack/moontask",
   "moonbitstack/moontask/flow",
-  "moonbitstack/moontask-sql/sql",
+  "moonbitstack/moontask/sql",
   "moonbitstack/moonpostgres",
 }
 
