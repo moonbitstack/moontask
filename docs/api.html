@@ -356,14 +356,22 @@
 </article>
 <article class="api-entry">
 <pre class="sig">pub struct Worker {</pre>
-<ul class="members"><li><code>app</code><span>App</span></li><li><code>queues</code><span>Array[String]</span></li><li><code>concurrency</code><span>Int32</span></li><li><code>prefetch</code><span>Int32</span></li><li><code>limiters</code><span>Map[String, Limiter]</span></li><li><code>consumers</code><span>Array[@async.Task[Unit]]</span></li><li><code>mut inflight : Int32</code></li><li><code>mut stopping : Bool</code></li><li><code>done</code><span>@cond_var.Cond</span></li><li><code>mut failure : Error?</code></li><li><code>}</code></li></ul>
+<ul class="members"><li><code>app</code><span>App</span></li><li><code>queues</code><span>Array[String]</span></li><li><code>concurrency</code><span>Int32</span></li><li><code>prefetch</code><span>Int32</span></li><li><code>limiters</code><span>Map[String, Limiter]</span></li><li><code>consumers</code><span>Array[@async.Task[Unit]]</span></li><li><code>mut inflight : Int32</code></li><li><code>mut stopping : Bool</code></li><li><code>done</code><span>@cond_var.Cond</span></li><li><code>mut failure : Error?</code></li><li><code>mut di_container : @moondi.Container?</code></li><li><code>}</code></li></ul>
 <div class="doc"><p>| The object that runs tasks.</p>
 <p>A worker consumes from <code>queues</code>, runs up to <code>concurrency</code> bodies at once, and settles each message according to the task&#x27;s policy: a failure within the retry budget goes back on the queue with an <code>eta</code> computed from the backoff, a success advances the chain or the chord the message carries.</p>
 <p><code>stop</code> is graceful: it stops taking new messages, waits up to <code>grace</code> milliseconds for the ones in flight, then cancels whatever is left.</p></div>
 </article>
 <article class="api-entry">
+<pre class="sig">pub fn Worker::di_container(Self) -&gt; @moondi.Container?</pre>
+<div class="doc"><p>|</p></div>
+</article>
+<article class="api-entry">
 <pre class="sig">pub fn Worker::is_stopping(Self) -&gt; Bool</pre>
 <div class="doc"><p>| Whether <code>stop</code> has been called.</p></div>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn Worker::open_di_scope(Self) -&gt; @moondi.Scope?</pre>
+<div class="doc"><p>|</p></div>
 </article>
 <article class="api-entry">
 <pre class="sig">pub fn Worker::prefetch(Self) -&gt; Int32</pre>
@@ -378,6 +386,10 @@
 </article>
 <article class="api-entry">
 <pre class="sig">pub async fn Worker::stop(Self, grace? : Int64) -&gt; Unit</pre>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn Worker::with_container(Self, @moondi.Container) -&gt; Self</pre>
+<div class="doc"><p>|</p></div>
 </article>
 </section>
 <section class="api-package" id="pkg-moontask-spec">
