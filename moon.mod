@@ -1,6 +1,6 @@
 name = "moonbitstack/moontask"
 
-version = "0.3.0"
+version = "0.3.1"
 
 readme = "README.md"
 
@@ -40,13 +40,14 @@ source = "src"
 
 import {
   "moonbitstack/moondate@0.2.2",
-  "moonbitstack/moonjson@0.5.2",
-  "moonbitstack/moonbase@0.5.2",
+  "moonbitstack/moonjson@0.5.3",
+  "moonbitstack/moonbase@0.5.3",
   "moonbitlang/async@0.22.11",
+  "moonbitstack/moonward@0.3.3",
   "moonbitstack/moonstate@0.2.3",
   "moonbitstack/moonast@0.3.3",
   "moonbitlang/parser@0.4.9",
-  "moonbitstack/moonasgi@0.13.0",
-  "moonbitstack/moonredis@0.3.0",
-  "moonbitstack/moondb@0.3.3",
+  "moonbitstack/moonasgi@0.13.1",
+  "moonbitstack/moonredis@0.3.1",
+  "moonbitstack/moondb@0.4.0",
 }

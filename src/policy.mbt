@@ -37,27 +37,28 @@ pub fn Backoff::delay(self : Backoff, attempt : Int32, seed : String) -> Int64 {
   match self {
     Fixed(delay~) => delay
     Exponential(base~, cap~, jitter~) => {
-      let mut wait = base
-      let mut step = 1
-      while step < attempt && wait < cap {
-        wait = wait * 2L
-        step = step + 1
-      }
-      if wait > cap {
-        wait = cap
-      }
+      let policy = @moonward.Backoff::new(
+        base=@moondate.Span::new(millis=base),
+        factor=2.0,
+        cap=@moondate.Span::new(millis=cap),
+        jitter=if jitter {
+          @moonward.Jitter::Full
+        } else {
+          @moonward.Jitter::Rigid
+        },
+      )
       if jitter {
         // Full spread: the wait lands anywhere in `1..wait`, chosen by a hash of
         // the seed and the attempt so it is reproducible.
-        let spread = spread_of(seed, attempt)
-        let scaled = (wait.to_double() * spread).to_int64()
+        let scaled = policy.delay(attempt, random=spread_of(seed, attempt)).nanos /
+          1_000_000L
         if scaled < 1L {
           1L
         } else {
           scaled
         }
       } else {
-        wait
+        policy.ceiling(attempt).nanos / 1_000_000L
       }
     }
   }
