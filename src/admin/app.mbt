@@ -247,25 +247,12 @@ async fn Admin::stream_events(
   self : Admin,
   send : async (@spec.Event) -> Unit,
 ) -> Unit {
-  send(
-    @spec.Event::HttpResponseStart(
-      status=200,
-      headers=[
-        ("content-type", "text/event-stream"),
-        ("cache-control", "no-cache"),
-        ("connection", "keep-alive"),
-      ],
-      trailers=false,
-    ),
-  )
+  @asgisse.start(send, extra=[("connection", "keep-alive")])
   let mut sent = 0
   while self.frames <= 0 || sent < self.frames {
     let counts = self.queues_json()
-    let frame = "data: " + frame_text(counts) + "\n\n"
     let stopped = try {
-      send(
-        @spec.Event::HttpResponseBody(body=@utf8.encode(frame), more_body=true),
-      )
+      @asgisse.push(send, @httpsse.Event::of(frame_text(counts)))
       false
     } catch {
       _ => true
@@ -276,7 +263,7 @@ async fn Admin::stream_events(
     sent = sent + 1
     @wait.nap(self.interval.to_int())
   }
-  send(@spec.Event::HttpResponseBody(body=b"", more_body=false))
+  @asgisse.finish(send)
 }
 
 ///|

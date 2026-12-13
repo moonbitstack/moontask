@@ -9,6 +9,8 @@ import {
   "moonbitstack/moonasgi/spec",
   "moonbitstack/moontask/wait",
   "moonbitstack/moonasgi",
+  "moonbitstack/moonasgi/sse" @asgisse,
+  "moonbitstack/moonhttp/sse" @httpsse,
   "moonbitlang/core/encoding/utf8",
   "moonbitlang/core/json",
 }
