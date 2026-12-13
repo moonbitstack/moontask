@@ -233,3 +233,8 @@ async fn sql_backend {
 - One argument is not the same as one list: `single_arg` marks a message whose single argument is itself an array — a chord's callback, for instance. It is set for you when reading Celery's envelope and when a chord's callback is published.
 - `Refused` is the only error type of the queue: a failure of the body arrives as `Refused::Failed`, a broker or store problem as `Refused::Transport`. A flow's definition errors are `@flow.Refused`, because a graph that cannot be built is not a queue that refused.
 - Do not run a flow's graph with `@moonstate.inline`: the step bodies live on the workers, and the graph says so instead of writing nothing.
+
+
+## Formal invariants & testing
+
+`moonbitstack/moontask/laws` verifies worker slot availability (`available_worker_slots`, `can_dispatch`) and retry backoff clamping (`clamp_backoff_ms`) with `moon prove src/laws`. Wire worker dependencies with `@moondi` (`src/examples/08-di-worker`) and test with `@moontest`.
