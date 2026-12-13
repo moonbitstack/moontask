@@ -37,9 +37,9 @@ pub impl @spec.Backend for Store with fn store(
   outcome : @spec.Outcome,
 ) -> Unit raise @spec.Refused {
   let text = if self.keys.is_celery() {
-    outcome.to_celery(id).stringify()
+    @moonjson.dumps(outcome.to_celery(id))
   } else {
-    Json(outcome).stringify()
+    @moonjson.dumps(@json.ToJson::to_json(outcome))
   }
   // Celery's own expiry for a result, so a Python client and this store agree on
   // how long an answer is kept.
@@ -59,14 +59,14 @@ pub impl @spec.Backend for Store with fn fetch(self : Store, id : String) -> @sp
       if self.keys.is_celery() {
         return Some(
           @spec.Outcome::from_celery(
-            @json.parse(text) catch {
+            @moonjson.loads(text, @moonjson.commented) catch {
               _ => raise @spec.Refused::Malformed(got=text)
             },
           ),
         )
       }
       let outcome : @spec.Outcome = @json.from_json(
-        @json.parse(text) catch {
+        @moonjson.loads(text, @moonjson.commented) catch {
           _ => raise @spec.Refused::Malformed(got=text)
         },
       ) catch {
@@ -165,7 +165,7 @@ pub impl @spec.Counter for Store with fn settle(
   ])
   let index = chord.index
   let _ = self.client.zadd(@spec.celery_group_key(chord.key, ".j"), [
-    (entry.stringify(), index.to_double()),
+    (@moonjson.dumps(entry), index.to_double()),
   ]) catch {
     error => raise @spec.Refused::Transport(got=@debug.to_string(error))
   }
@@ -194,7 +194,9 @@ pub impl @spec.Counter for Store with fn settle(
   let values = []
   let mut failure = None
   for text in entries {
-    let decoded = @json.parse(text) catch { _ => Json::null() }
+    let decoded = @moonjson.loads(text, @moonjson.commented) catch {
+      _ => Json::null()
+    }
     let parts = match decoded {
       Array(parts) => parts
       _ => []
@@ -339,7 +341,9 @@ pub impl @spec.Inspector for Broker with fn queues(self : Broker) -> Array[
       error => raise @spec.Refused::Transport(got=@debug.to_string(error))
     }
     for entry in held {
-      let decoded = @json.parse(entry.1) catch { _ => Json::null() }
+      let decoded = @moonjson.loads(entry.1, @moonjson.commented) catch {
+        _ => Json::null()
+      }
       let parts = match decoded {
         Array(parts) => parts
         _ => []

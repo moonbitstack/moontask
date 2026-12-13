@@ -44,7 +44,7 @@ pub impl @flow.Recorder for Store with fn record(self : Store, run : @flow.Run) 
     @moondb.Value::Int64(run.at),
     @moondb.Value::Text(status),
     text_or_null(error),
-    @moondb.Value::Text(run.state.stringify()),
+    @moondb.Value::Text(@moonjson.dumps(run.state)),
     @moondb.Value::Int64((self.clock)()),
   ]
   let _ = self.execute(sql, params)

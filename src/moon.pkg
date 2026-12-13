@@ -13,11 +13,14 @@ import {
   "moonbitlang/async",
   "moonbitlang/core/json",
   "moonbitstack/moonjson",
+  "moonbitstack/moondi",
   "moonbitstack/moontask/wait",
 }
 
 import {
   "moonbitlang/async",
+  "moonbitstack/moondi",
+  "moonbitstack/moontest",
 } for "test"
 
 warnings = "-unused_package"

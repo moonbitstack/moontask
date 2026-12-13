@@ -93,7 +93,7 @@ async fn Admin::handle_http(
         self.send_json(send, 200, Json::object({ "revoked": Json::string(id) }))
       } else if path.has_prefix("/api/tasks/") {
         let name = after(path, "/api/tasks/")
-        let args = @json.parse(body) catch {
+        let args = @moonjson.loads(body, @moonjson.commented) catch {
           _ => raise @tspec.Refused::Malformed(got=body)
         }
         let handle = self.app.send(name, args) catch {
@@ -268,7 +268,7 @@ async fn Admin::stream_events(
 
 ///|
 fn frame_text(counts : Json) -> String {
-  counts.stringify()
+  @moonjson.dumps(counts)
 }
 
 ///|
@@ -288,7 +288,7 @@ async fn Admin::send_json(
   )
   send(
     @spec.Event::HttpResponseBody(
-      body=@utf8.encode(body.stringify()),
+      body=@utf8.encode(@moonjson.dumps(body)),
       more_body=false,
     ),
   )

@@ -131,7 +131,7 @@ pub impl @spec.Broker for Broker with fn publish(
   message : @spec.Message,
 ) -> Unit raise @spec.Refused {
   let payload = if self.keys.is_celery() {
-    message.to_celery().stringify()
+    @moonjson.dumps(message.to_celery())
   } else {
     message.text()
   }
@@ -190,7 +190,9 @@ async fn Broker::promote(
       // A message parked by us goes back where a Celery worker looks for it, on
       // the step its priority names.
       let target = if self.keys.is_celery() {
-        let decoded = @json.parse(payload) catch { _ => Json::null() }
+        let decoded = @moonjson.loads(payload, @moonjson.commented) catch {
+          _ => Json::null()
+        }
         let priority = match decoded {
           Object(fields) =>
             match fields.get("properties") {
@@ -327,7 +329,7 @@ async fn Broker::claim_celery(
         None => continue
       }
       let text = @utf8.decode_lossy(bytes[:])
-      let decoded = @json.parse(text) catch {
+      let decoded = @moonjson.loads(text, @moonjson.commented) catch {
         _ => {
           self.unclaim(queue, text)
           raise @spec.Refused::Malformed(got=text)
@@ -358,7 +360,7 @@ async fn Broker::claim_celery(
         Json::string(""),
         Json::string(queue),
       ])
-      let _ = self.client.hset(unacked(), [(tag, reservation.stringify())]) catch {
+      let _ = self.client.hset(unacked(), [(tag, @moonjson.dumps(reservation))]) catch {
         error => raise refused(error)
       }
       let _ = self.client.zadd(unacked_index(), [(tag, seconds_of(now))]) catch {
@@ -577,7 +579,7 @@ async fn Broker::restore(
   self : Broker,
   text : String,
 ) -> Unit raise @spec.Refused {
-  let entry = @json.parse(text) catch {
+  let entry = @moonjson.loads(text, @moonjson.commented) catch {
     _ => raise @spec.Refused::Malformed(got=text)
   }
   let parts = match entry {
@@ -618,7 +620,7 @@ async fn Broker::restore(
   // `rpush`: a restored message is the next one to be taken, which is where
   // Celery's own restore puts it too.
   let _ = self.client.rpush(self.keys.ready_pri(queue, priority), [
-    raw.stringify(),
+    @moonjson.dumps(raw),
   ]) catch {
     error => raise refused(error)
   }

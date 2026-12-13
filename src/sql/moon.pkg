@@ -3,7 +3,7 @@ import {
   "moonbitstack/moontask/spec",
   "moonbitstack/moontask/flow",
   "moonbitstack/moondb",
-  "moonbitlang/core/json",
+  "moonbitstack/moonjson",
 }
 
 import {

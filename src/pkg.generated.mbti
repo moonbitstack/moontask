@@ -8,6 +8,7 @@ import {
   "moonbitlang/core/json",
   "moonbitstack/moondate",
   "moonbitstack/moondate/cron",
+  "moonbitstack/moondi",
   "moonbitstack/moonstate",
   "moonbitstack/moontask/spec",
 }
@@ -222,12 +223,16 @@ pub struct Worker {
   mut stopping : Bool
   done : @cond_var.Cond
   mut failure : Error?
+  mut di_container : @moondi.Container?
 }
+pub fn Worker::di_container(Self) -> @moondi.Container?
 pub fn Worker::is_stopping(Self) -> Bool
+pub fn Worker::open_di_scope(Self) -> @moondi.Scope?
 pub fn Worker::prefetch(Self) -> Int32
 pub fn Worker::queues(Self) -> Array[String]
 pub async fn Worker::run(Self) -> Unit
 pub async fn Worker::stop(Self, grace? : Int64) -> Unit
+pub fn Worker::with_container(Self, @moondi.Container) -> Self
 
 // Type aliases
 

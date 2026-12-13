@@ -131,8 +131,8 @@ fn cell_is_null(row : @moondb.Row, index : Int32) -> Bool raise @spec.Refused {
 /// A JSON column.
 fn cell_json(row : @moondb.Row, index : Int32) -> Json raise @spec.Refused {
   let text = cell_text(row, index)
-  @json.parse(text) catch {
-    error => raise @spec.Refused::Malformed(got=error.to_string())
+  @moonjson.loads(text, @moonjson.commented) catch {
+    _ => raise @spec.Refused::Malformed(got=text)
   }
 }
 
@@ -160,7 +160,7 @@ pub impl @spec.Backend for Store with fn store(
 ) -> Unit raise @spec.Refused {
   let sql = outcome_upsert(self.dialect, self.tables.outcome)
   let result = match outcome.result {
-    Some(value) => @moondb.Value::Text(value.stringify())
+    Some(value) => @moondb.Value::Text(@moonjson.dumps(value))
     None => @moondb.Value::Null
   }
   let params = [

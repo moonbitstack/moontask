@@ -305,6 +305,10 @@ moon run src/examples/06-annotated
 moon run src/examples/07-fanout
 ```
 
+## Conformance
+
+`moontask` targets Celery v1/v2 message envelope semantics, crontab scheduling, DAG canvas execution (`chain`/`group`/`chord`), and cross-target verification (`wasm`, `wasm-gc`, `js`, `native`) with `moontest`.
+
 ## License
 
 Apache-2.0.

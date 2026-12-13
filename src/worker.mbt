@@ -29,6 +29,7 @@ pub struct Worker {
   mut stopping : Bool
   done : @async.CondVar
   mut failure : Error?
+  mut di_container : @moondi.Container?
 }
 
 ///|
@@ -49,6 +50,29 @@ fn Worker::new(
     stopping: false,
     done: @async.CondVar::Cond(),
     failure: None,
+    di_container: None,
+  }
+}
+
+///|
+pub fn Worker::with_container(
+  self : Worker,
+  container : @moondi.Container,
+) -> Worker {
+  self.di_container = Some(container)
+  self
+}
+
+///|
+pub fn Worker::di_container(self : Worker) -> @moondi.Container? {
+  self.di_container
+}
+
+///|
+pub fn Worker::open_di_scope(self : Worker) -> @moondi.Scope? {
+  match self.di_container {
+    Some(c) => Some(c.open_scope())
+    None => None
   }
 }
 
