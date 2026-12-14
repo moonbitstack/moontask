@@ -5,6 +5,7 @@ import {
   "moonbitstack/moontask/redis",
   "moonbitstack/moonredis",
   "moonbitstack/moonredis/socket",
+  "moonbitstack/moonjson/json",
   "moonbitlang/async",
   "moonbitlang/core/env",
   "moonbitlang/core/string",

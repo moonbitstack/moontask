@@ -43,7 +43,7 @@ fn number(text : String, fallback : Int32) -> Int32 {
 
 ///|
 fn say(fields : Map[String, Json]) -> Unit {
-  println(Json::object(fields).stringify())
+  println(@json.dumps(Json::object(fields)))
 }
 
 ///|
@@ -81,7 +81,7 @@ async fn main {
   ignore(
     app.task("t.add", fn(values : Array[Int32], _) {
       let shown = Json::array(values.map(fn(v) { Json::number(v.to_double()) }))
-      ran.push("t.add(" + shown.stringify() + ")@\{now()}")
+      ran.push("t.add(" + @json.dumps(shown) + ")@\{now()}")
       let mut total = 0
       for value in values {
         total = total + value
