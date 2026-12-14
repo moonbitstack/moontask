@@ -1,6 +1,6 @@
 name = "moonbitstack/moontask"
 
-version = "0.3.5"
+version = "0.3.6"
 
 readme = "README.md"
 
@@ -39,7 +39,7 @@ description = "Task queues and schedules for MoonBit: workers, retries, periodic
 source = "src"
 
 import {
-  "moonbitstack/moondate@0.2.2",
+  "moonbitstack/moondate@0.2.3",
   "moonbitstack/moonjson@0.5.3",
   "moonbitstack/moonbase@0.5.3",
   "moonbitlang/async@0.22.11",
@@ -48,9 +48,9 @@ import {
   "moonbitstack/moonstate@0.2.5",
   "moonbitstack/moonast@0.3.3",
   "moonbitlang/parser@0.4.9",
-  "moonbitstack/moonasgi@0.13.2",
-  "moonbitstack/moonredis@0.3.1",
-  "moonbitstack/moondb@0.4.1",
-  "moonbitstack/moondi@0.0.2",
-  "moonbitstack/moontest@0.0.2",
+  "moonbitstack/moonasgi@0.13.3",
+  "moonbitstack/moonredis@0.3.2",
+  "moonbitstack/moondb@0.4.2",
+  "moonbitstack/moondi@0.0.3",
+  "moonbitstack/moontest@0.0.3",
 }
