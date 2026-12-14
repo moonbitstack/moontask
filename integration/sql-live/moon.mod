@@ -13,8 +13,8 @@ description = "A live check that the SQL store and the run records work against 
 source = "src"
 
 import {
-  "moonbitstack/moontask@0.3.0",
-  "moonbitstack/moondb@0.3.3",
-  "moonbitstack/moonpostgres@0.7.3",
+  "moonbitstack/moontask@0.3.7",
+  "moonbitstack/moondb@0.4.3",
+  "moonbitstack/moonpostgres@0.7.5",
   "moonbitlang/async@0.22.11",
 }

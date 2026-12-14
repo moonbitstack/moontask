@@ -1,6 +1,6 @@
 name = "moonbitstack/moontask"
 
-version = "0.3.6"
+version = "0.3.7"
 
 readme = "README.md"
 
@@ -48,9 +48,9 @@ import {
   "moonbitstack/moonstate@0.2.5",
   "moonbitstack/moonast@0.3.3",
   "moonbitlang/parser@0.4.9",
-  "moonbitstack/moonasgi@0.13.3",
+  "moonbitstack/moonasgi@0.13.4",
   "moonbitstack/moonredis@0.3.2",
-  "moonbitstack/moondb@0.4.2",
-  "moonbitstack/moondi@0.0.3",
-  "moonbitstack/moontest@0.0.3",
+  "moonbitstack/moondb@0.4.3",
+  "moonbitstack/moondi@0.0.4",
+  "moonbitstack/moontest@0.0.4",
 }
