@@ -8,6 +8,8 @@ pub fn can_dispatch(Int32, Int32) -> Bool
 
 pub fn clamp_backoff_ms(Int32, Int32) -> Int32
 
+pub fn zero_running_all_slots(Int32) -> Int32
+
 // Errors
 
 // Types and methods

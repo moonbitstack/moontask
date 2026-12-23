@@ -29,3 +29,13 @@ pub fn clamp_backoff_ms(
     delay
   }
 }
+
+///|
+pub fn zero_running_all_slots(
+  max_workers : Int32,
+) -> Int32 where {
+  proof_require: max_workers >= 0 && max_workers <= 1000000,
+  proof_ensure: r => r == max_workers,
+} {
+  max_workers - 0
+}
