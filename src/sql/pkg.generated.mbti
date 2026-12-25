@@ -2,6 +2,7 @@
 package "moonbitstack/moontask/sql"
 
 import {
+  "moonbitlang/core/debug",
   "moonbitstack/moondb",
   "moonbitstack/moontask/flow",
   "moonbitstack/moontask/spec",
@@ -13,6 +14,30 @@ pub let tables : Tables
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct BeatEntryState {
+  name : String
+  last_run_ms : Int64
+  total_runs : Int64
+}
+pub fn BeatEntryState::equal(Self, Self) -> Bool
+pub fn BeatEntryState::not_equal(Self, Self) -> Bool
+pub fn BeatEntryState::to_repr(Self) -> @debug.Repr
+
+pub struct BeatStore {
+  driver : &@moondb.AsyncDriver
+  dialect : @moondb.Dialect
+  table : String
+}
+pub fn BeatStore::dialect(Self) -> @moondb.Dialect
+pub async fn BeatStore::due_entries(Self, ArrayView[(String, Int64)], Int64) -> Array[BeatEntryState] raise @spec.Refused
+pub async fn BeatStore::ensure(Self) -> Unit raise @spec.Refused
+pub fn BeatStore::inline(&@moondb.Driver, table? : String) -> Self
+pub async fn BeatStore::load(Self, String) -> BeatEntryState? raise @spec.Refused
+pub fn BeatStore::new(&@moondb.AsyncDriver, table? : String) -> Self
+pub async fn BeatStore::save(Self, BeatEntryState) -> Unit raise @spec.Refused
+pub fn BeatStore::table(Self) -> String
+
 pub struct Inline {
   inner : &@moondb.Driver
 }
