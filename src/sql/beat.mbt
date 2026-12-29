@@ -78,7 +78,7 @@ fn beat_upsert(dialect : @moondb.Dialect, table : String) -> String {
   let values = "VALUES (" + placeholders(dialect, 1, 3) + ")"
   let head = "INSERT INTO " + table + " " + columns + " " + values
   match dialect {
-    @moondb.Mysql =>
+    @moondb.Dialect::Mysql =>
       head +
       " ON DUPLICATE KEY UPDATE last_run_ms = VALUES(last_run_ms), total_runs = VALUES(total_runs)"
     _ =>

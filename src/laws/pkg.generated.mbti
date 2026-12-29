@@ -8,6 +8,22 @@ pub fn can_dispatch(Int32, Int32) -> Bool
 
 pub fn clamp_backoff_ms(Int32, Int32) -> Int32
 
+pub fn dedup_conflict(Int32, Int32) -> Bool
+
+pub fn fencing_accepts(Int32, Int32) -> Bool
+
+pub fn is_terminal_retry(Int32, Int32) -> Bool
+
+pub fn next_epoch_strict(Int32) -> Int32
+
+pub fn overlap_should_buffer(Int32, Bool) -> Bool
+
+pub fn overlap_should_fire(Int32, Bool) -> Bool
+
+pub fn retry_budget_step(Int32) -> Int32
+
+pub fn saga_compensated_remaining(Int32, Int32) -> Int32
+
 pub fn zero_running_all_slots(Int32) -> Int32
 
 // Errors

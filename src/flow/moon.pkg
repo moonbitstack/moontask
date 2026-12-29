@@ -4,3 +4,7 @@ import {
   "moonbitstack/moontask",
   "moonbitstack/moonstate",
 }
+
+import {
+  "moonbitlang/async",
+} for "test"

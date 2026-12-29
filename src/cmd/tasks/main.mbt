@@ -3,5 +3,5 @@
 
 ///|
 async fn main {
-  @cli.run(Annotated::{ }, @env.args()[1:])
+  @cli.run(@codegen.Annotated::new(), @env.args()[1:])
 }

@@ -52,6 +52,18 @@
 <pre class="sig">pub let policy : Policy</pre>
 <div class="doc"><p>| The defaults, documented field by field on [<code>Policy</code>].</p></div>
 </article>
+<article class="api-entry">
+<pre class="sig">pub async fn replay_dead(&amp;@spec.Broker, &amp;@spec.DeadLetterStore, String) -&gt; Bool raise @spec.Refused</pre>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn resolve_overlap(@spec.OverlapPolicy, Bool) -&gt; (Bool, Bool)</pre>
+<div class="doc"><p>| Resolve whether a due trigger should fire given whether the prior run is active.</p></div>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn should_retry_class(@moonward.ErrorClass) -&gt; Bool</pre>
+<div class="doc"><p>| Decide whether an error classified by <code>@moonward.ErrorClass</code> may be retried.</p>
+<p><code>Refused</code> (caller/validation errors) never retries; <code>Broken</code> and <code>Exceeded</code> follow the task&#x27;s retry budget and backoff policy.</p></div>
+</article>
 <h3>Types and methods</h3>
 <article class="api-entry">
 <pre class="sig">pub struct App {</pre>
@@ -126,14 +138,20 @@
 </article>
 <article class="api-entry">
 <pre class="sig">pub struct Beat {</pre>
-<ul class="members"><li><code>app</code><span>App</span></li><li><code>entries</code><span>Array[BeatEntry]</span></li><li><code>mut stopping : Bool</code></li><li><code>}</code></li></ul>
-<div class="doc"><p>| The object that sends tasks on a schedule.</p>
-<p>A beat holds a list of entries and, every tick, sends the ones whose time has come. It keeps the phase: a schedule of every hour fires at the same minute every hour even if one tick ran late, because the next time is computed from the time that was due, not from the time the tick happened.</p></div>
+<ul class="members"><li><code>app</code><span>App</span></li><li><code>entries</code><span>Array[BeatEntry]</span></li><li><code>mut stopping : Bool</code></li><li><code>mut lock : &amp;@spec.LeaderLock?</code></li><li><code>mut owner : String</code></li><li><code>mut lock_ttl_ms : Int64</code></li><li><code>}</code></li></ul>
+<div class="doc"><p>| The object that sends tasks on a schedule.</p></div>
 </article>
 <article class="api-entry">
-<pre class="sig">pub fn[A : @json.ToJson, R] Beat::add(Self, String, Task[A, R], A, Schedule) -&gt; Unit</pre>
-<div class="doc"><p>| Schedule <code>task</code> with <code>args</code> under <code>name</code>.</p>
-<p>The name identifies the entry, not the task: the same task may be scheduled twice under two names and two schedules.</p></div>
+<pre class="sig">pub fn[A : @json.ToJson, R] Beat::add(Self, String, Task[A, R], A, Schedule, overlap? : @spec.OverlapPolicy) -&gt; Unit</pre>
+<div class="doc"><p>| Schedule <code>task</code> with <code>args</code> under <code>name</code>.</p></div>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn Beat::overlap_of(Self, String) -&gt; @spec.OverlapPolicy?</pre>
+<div class="doc"><p>| Overlap policy registered for <code>name</code>, if present.</p></div>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn Beat::pause(Self, String) -&gt; Bool</pre>
+<div class="doc"><p>| Pause a named schedule entry so ticks skip firing it.</p></div>
 </article>
 <article class="api-entry">
 <pre class="sig">pub fn Beat::pending(Self) -&gt; Array[(String, Int64)]</pre>
@@ -147,6 +165,34 @@
 <div class="doc"><p>| Stop after the tick in progress.</p></div>
 </article>
 <article class="api-entry">
+<pre class="sig">pub async fn Beat::trigger_now(Self, String) -&gt; Bool raise @spec.Refused</pre>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn Beat::unpause(Self, String) -&gt; Bool</pre>
+<div class="doc"><p>| Resume a paused schedule entry.</p></div>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn Beat::with_leader_lock(Self, &amp;@spec.LeaderLock, owner? : String, ttl_ms? : Int64) -&gt; Self</pre>
+<div class="doc"><p>| Attach a distributed <code>@spec.LeaderLock</code> for active-standby Beat election.</p></div>
+</article>
+<article class="api-entry">
+<pre class="sig">pub struct Bulkhead {</pre>
+<ul class="members"><li><code>limiters</code><span>Map[String, @moonward.Limiter]</span></li><li><code>default_limit</code><span>Int32</span></li><li><code>}</code></li></ul>
+<div class="doc"><p>| Per-queue bulkhead backed by <code>@moonward.Limiter</code>.</p></div>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn Bulkhead::flying(Self, String) -&gt; Int32</pre>
+<div class="doc"><p>| Current in-flight count on <code>queue</code>.</p></div>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn Bulkhead::new(default_limit? : Int32) -&gt; Self</pre>
+<div class="doc"><p>| Create a bulkhead where each queue gets its own independent concurrency limiter.</p></div>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn Bulkhead::try_acquire(Self, String, Int64) -&gt; @moonward.Lease?</pre>
+<div class="doc"><p>| Try to acquire a bulkhead slot for <code>queue</code> at timestamp <code>now</code>.</p></div>
+</article>
+<article class="api-entry">
 <pre class="sig">pub fn Context::equal(Self, Self) -&gt; Bool</pre>
 </article>
 <article class="api-entry">
@@ -154,6 +200,36 @@
 </article>
 <article class="api-entry">
 <pre class="sig">pub fn Context::to_repr(Self) -&gt; @debug.Repr</pre>
+</article>
+<article class="api-entry">
+<pre class="sig">pub struct DedupWindow {</pre>
+<ul class="members"><li><code>entries</code><span>Map[String, DedupEntry]</span></li><li><code>}</code></li></ul>
+<div class="doc"><p>| In-memory idempotency window mapping unique keys to active task ids.</p></div>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn DedupWindow::active_count(Self, Int64) -&gt; Int32</pre>
+<div class="doc"><p>| Count active unexpired deduplication entries at <code>now</code>.</p></div>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn DedupWindow::claim(Self, String, String, Int64, Int64) -&gt; Result[String, String]</pre>
+<div class="doc"><p>| Attempt to claim <code>key</code> for <code>task_id</code> with window <code>ttl_ms</code> at <code>now</code>.</p>
+<p>Returns <code>Ok(task_id)</code> when newly claimed, or <code>Err(existing_task_id)</code> when an unexpired claim already holds the key so callers share the in-flight handle.</p></div>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn DedupWindow::lookup(Self, String, Int64) -&gt; String?</pre>
+<div class="doc"><p>| Look up the active task id for <code>key</code> at <code>now</code>, purging if expired.</p></div>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn DedupWindow::new() -&gt; Self</pre>
+<div class="doc"><p>| Create an empty deduplication window.</p></div>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn DedupWindow::prune(Self, Int64) -&gt; Int32</pre>
+<div class="doc"><p>| Remove all expired entries at <code>now</code> and return the number purged.</p></div>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn DedupWindow::release(Self, String) -&gt; Unit</pre>
+<div class="doc"><p>| Release <code>key</code> explicitly once the task reaches a terminal state.</p></div>
 </article>
 <article class="api-entry">
 <pre class="sig">pub struct Dispatch {</pre>
@@ -167,6 +243,33 @@
 </article>
 <article class="api-entry">
 <pre class="sig">pub impl @moonstate.Executor for Dispatch</pre>
+</article>
+<article class="api-entry">
+<pre class="sig">pub struct FenceGuard {</pre>
+<ul class="members"><li><code>epochs</code><span>Map[String, Int64]</span></li><li><code>}</code></li></ul>
+<div class="doc"><p>| Tracks the highest issued lease <code>epoch</code> per task id.</p>
+<p>Each redelivery increments the epoch via <code>next_epoch</code>. A result write or ack carrying an epoch strictly lower than the current epoch is rejected so a slow worker waking up after GC/network pause cannot overwrite a newer worker&#x27;s outcome.</p></div>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn FenceGuard::accept(Self, String, Int64) -&gt; Bool</pre>
+<div class="doc"><p>| Accept a write carrying <code>epoch</code> only when it is not stale (<code>epoch &gt;= current</code>).</p>
+<p>Returns <code>true</code> and advances the recorded epoch if accepted; returns <code>false</code> when a newer delivery has already fenced this attempt out.</p></div>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn FenceGuard::current(Self, String) -&gt; Int64</pre>
+<div class="doc"><p>| Return the highest epoch issued for <code>id</code>, or <code>0</code> if unseen.</p></div>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn FenceGuard::new() -&gt; Self</pre>
+<div class="doc"><p>| Create an empty fencing guard.</p></div>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn FenceGuard::next_epoch(Self, String) -&gt; Int64</pre>
+<div class="doc"><p>| Issue the next strictly increasing fencing epoch for <code>id</code>.</p></div>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn FenceGuard::release(Self, String) -&gt; Unit</pre>
+<div class="doc"><p>| Clear fencing state for a finalized task id.</p></div>
 </article>
 <article class="api-entry">
 <pre class="sig">pub struct Handle[R] {</pre>
@@ -194,6 +297,38 @@
 </article>
 <article class="api-entry">
 <pre class="sig">pub async fn[R] Handle::state(Self[R]) -&gt; @spec.State raise @spec.Refused</pre>
+</article>
+<article class="api-entry">
+<pre class="sig">pub struct Heartbeat {</pre>
+<ul class="members"><li><code>id</code><span>String</span></li><li><code>clock</code><span>() -&gt; Int64</span></li><li><code>mut beats : Int32</code></li><li><code>mut last_at : Int64</code></li><li><code>mut stopped : Bool</code></li><li><code>}</code></li></ul>
+<div class="doc"><p>| Tracks heartbeat renewals for one in-flight task delivery.</p></div>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn Heartbeat::beat(Self) -&gt; Int64</pre>
+<div class="doc"><p>| Record an explicit renewal beat (e.g. from <code>ctx.heartbeat()</code>).</p></div>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn Heartbeat::count(Self) -&gt; Int32</pre>
+<div class="doc"><p>| Number of renewals recorded for this task execution.</p></div>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn Heartbeat::is_stopped(Self) -&gt; Bool</pre>
+<div class="doc"><p>| Whether <code>stop</code> has been called.</p></div>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn Heartbeat::last_at(Self) -&gt; Int64</pre>
+<div class="doc"><p>| Timestamp of the latest heartbeat renewal.</p></div>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn Heartbeat::new(String, () -&gt; Int64) -&gt; Self</pre>
+<div class="doc"><p>| Create a heartbeat tracker started at <code>clock()</code>.</p></div>
+</article>
+<article class="api-entry">
+<pre class="sig">pub async fn Heartbeat::run_loop(Self, Int64, async (String, Int64) -&gt; Unit) -&gt; Unit</pre>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn Heartbeat::stop(Self) -&gt; Unit</pre>
+<div class="doc"><p>| Stop the background renewal loop.</p></div>
 </article>
 <article class="api-entry">
 <pre class="sig">pub struct MemoryBroker {</pre>
@@ -251,6 +386,51 @@
 <pre class="sig">pub impl @spec.Inspector for MemoryBroker</pre>
 </article>
 <article class="api-entry">
+<pre class="sig">pub struct MemoryDeadLetter {</pre>
+<ul class="members"><li><code>entries</code><span>Array[@spec.DeadLetter]</span></li><li><code>}</code></li></ul>
+<div class="doc"><p>| Pure in-memory implementation of <code>@spec.DeadLetterStore</code> for tests and single-process deployments.</p></div>
+</article>
+<article class="api-entry">
+<pre class="sig">pub async fn MemoryDeadLetter::dead_list(Self, queue? : String, limit~ : Int32) -&gt; Array[@spec.DeadLetter] raise @spec.Refused</pre>
+</article>
+<article class="api-entry">
+<pre class="sig">pub async fn MemoryDeadLetter::dead_purge(Self, queue? : String, before? : Int64) -&gt; Int64 raise @spec.Refused</pre>
+</article>
+<article class="api-entry">
+<pre class="sig">pub async fn MemoryDeadLetter::dead_put(Self, @spec.DeadLetter) -&gt; Unit raise @spec.Refused</pre>
+</article>
+<article class="api-entry">
+<pre class="sig">pub async fn MemoryDeadLetter::dead_take(Self, String) -&gt; @spec.DeadLetter? raise @spec.Refused</pre>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn MemoryDeadLetter::new() -&gt; Self</pre>
+<div class="doc"><p>| Create an empty in-memory dead-letter store.</p></div>
+</article>
+<article class="api-entry">
+<pre class="sig">pub impl @spec.DeadLetterStore for MemoryDeadLetter</pre>
+</article>
+<article class="api-entry">
+<pre class="sig">pub struct MemoryLock {</pre>
+<ul class="members"><li><code>clock</code><span>() -&gt; Int64</span></li><li><code>leases</code><span>Map[String, LockLease]</span></li><li><code>}</code></li></ul>
+<div class="doc"><p>| In-memory lease-based <code>@spec.LeaderLock</code> for tests and single-node Beat.</p></div>
+</article>
+<article class="api-entry">
+<pre class="sig">pub async fn MemoryLock::acquire(Self, String, String, Int64) -&gt; Bool raise @spec.Refused</pre>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn MemoryLock::new(() -&gt; Int64) -&gt; Self</pre>
+<div class="doc"><p>| Create an in-memory leader lock using <code>clock</code>.</p></div>
+</article>
+<article class="api-entry">
+<pre class="sig">pub async fn MemoryLock::release(Self, String, String) -&gt; Unit raise @spec.Refused</pre>
+</article>
+<article class="api-entry">
+<pre class="sig">pub async fn MemoryLock::renew(Self, String, String, Int64) -&gt; Bool raise @spec.Refused</pre>
+</article>
+<article class="api-entry">
+<pre class="sig">pub impl @spec.LeaderLock for MemoryLock</pre>
+</article>
+<article class="api-entry">
 <pre class="sig">pub fn Policy::backoff_delay(Self, Int32, String) -&gt; Int64</pre>
 <div class="doc"><p>| The wait before attempt <code>attempt</code> of a task whose id is <code>seed</code>.</p></div>
 </article>
@@ -259,6 +439,10 @@
 </article>
 <article class="api-entry">
 <pre class="sig">pub fn Policy::not_equal(Self, Self) -&gt; Bool</pre>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn Policy::resolve(preset? : Self, config? : TaskConfig, queue? : String, retries? : Int32, backoff? : Backoff, timeout? : Int64?, acks_late? : Bool, ignore_result? : Bool, rate? : Rate?, wins? : @moonknob.Wins, clash? : @moonknob.OnClash[Self], loc~ : SourceLoc) -&gt; Self</pre>
+<div class="doc"><p>| Merge <code>preset &lt; config &lt; flat</code> using <code>@moonknob.Merge</code>.</p></div>
 </article>
 <article class="api-entry">
 <pre class="sig">pub fn Policy::to_repr(Self) -&gt; @debug.Repr</pre>
@@ -355,15 +539,47 @@
 <p>This is the shape a fan-out takes when the runs take several arguments: a list per run, published as that run&#x27;s argument list. The handle answers the results in the order the tuples were given.</p></div>
 </article>
 <article class="api-entry">
+<pre class="sig">pub fn TaskConfig::equal(Self, Self) -&gt; Bool</pre>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn TaskConfig::new(queue? : String, retries? : Int32, backoff? : Backoff, timeout? : Int64?, acks_late? : Bool, ignore_result? : Bool, rate? : Rate?) -&gt; Self</pre>
+<div class="doc"><p>| Empty configuration layer that leaves every preset field untouched.</p></div>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn TaskConfig::not_equal(Self, Self) -&gt; Bool</pre>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn TaskConfig::to_repr(Self) -&gt; @debug.Repr</pre>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn UniquePolicy::equal(Self, Self) -&gt; Bool</pre>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn UniquePolicy::new(key? : String, ttl_ms? : Int64) -&gt; Self</pre>
+<div class="doc"><p>| Build a unique-task policy with <code>ttl_ms</code> window.</p></div>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn UniquePolicy::not_equal(Self, Self) -&gt; Bool</pre>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn UniquePolicy::to_repr(Self) -&gt; @debug.Repr</pre>
+</article>
+<article class="api-entry">
 <pre class="sig">pub struct Worker {</pre>
-<ul class="members"><li><code>app</code><span>App</span></li><li><code>queues</code><span>Array[String]</span></li><li><code>concurrency</code><span>Int32</span></li><li><code>prefetch</code><span>Int32</span></li><li><code>limiters</code><span>Map[String, Limiter]</span></li><li><code>consumers</code><span>Array[@async.Task[Unit]]</span></li><li><code>mut inflight : Int32</code></li><li><code>mut stopping : Bool</code></li><li><code>done</code><span>@cond_var.Cond</span></li><li><code>mut failure : Error?</code></li><li><code>mut di_container : @moondi.Container?</code></li><li><code>}</code></li></ul>
-<div class="doc"><p>| The object that runs tasks.</p>
-<p>A worker consumes from <code>queues</code>, runs up to <code>concurrency</code> bodies at once, and settles each message according to the task&#x27;s policy: a failure within the retry budget goes back on the queue with an <code>eta</code> computed from the backoff, a success advances the chain or the chord the message carries.</p>
-<p><code>stop</code> is graceful: it stops taking new messages, waits up to <code>grace</code> milliseconds for the ones in flight, then cancels whatever is left.</p></div>
+<ul class="members"><li><code>app</code><span>App</span></li><li><code>queues</code><span>Array[String]</span></li><li><code>concurrency</code><span>Int32</span></li><li><code>prefetch</code><span>Int32</span></li><li><code>limiters</code><span>Map[String, RateWindow]</span></li><li><code>bulkhead</code><span>Bulkhead</span></li><li><code>consumers</code><span>Array[@async.Task[Unit]]</span></li><li><code>mut inflight : Int32</code></li><li><code>mut stopping : Bool</code></li><li><code>done</code><span>@cond_var.Cond</span></li><li><code>mut failure : Error?</code></li><li><code>mut di_container : @moondi.Container?</code></li><li><code>mut dead_letter : &amp;@spec.DeadLetterStore?</code></li><li><code>fences</code><span>FenceGuard</span></li><li><code>}</code></li></ul>
+<div class="doc"><p>| The object that runs tasks.</p></div>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn Worker::bulkhead(Self) -&gt; Bulkhead</pre>
+<div class="doc"><p>| Expose this worker&#x27;s per-queue <code>@moonward.Limiter</code> bulkhead.</p></div>
 </article>
 <article class="api-entry">
 <pre class="sig">pub fn Worker::di_container(Self) -&gt; @moondi.Container?</pre>
 <div class="doc"><p>|</p></div>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn Worker::fences(Self) -&gt; FenceGuard</pre>
+<div class="doc"><p>| Expose this worker&#x27;s monotonic fencing-token guard.</p></div>
 </article>
 <article class="api-entry">
 <pre class="sig">pub fn Worker::is_stopping(Self) -&gt; Bool</pre>
@@ -390,6 +606,10 @@
 <article class="api-entry">
 <pre class="sig">pub fn Worker::with_container(Self, @moondi.Container) -&gt; Self</pre>
 <div class="doc"><p>|</p></div>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn Worker::with_dead_letter(Self, &amp;@spec.DeadLetterStore) -&gt; Self</pre>
+<div class="doc"><p>| Attach a dead-letter store that captures tasks exhausting retries.</p></div>
 </article>
 </section>
 <section class="api-package" id="pkg-moontask-spec">
@@ -451,6 +671,19 @@
 </article>
 <article class="api-entry">
 <pre class="sig">pub impl @json.ToJson for Chord</pre>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn DeadLetter::equal(Self, Self) -&gt; Bool</pre>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn DeadLetter::new(Message, String, Int64, worker? : String) -&gt; Self</pre>
+<div class="doc"><p>| Construct a structured dead-letter record.</p></div>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn DeadLetter::not_equal(Self, Self) -&gt; Bool</pre>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn DeadLetter::to_repr(Self) -&gt; @debug.Repr</pre>
 </article>
 <article class="api-entry">
 <pre class="sig">pub fn Delivery::equal(Self, Self) -&gt; Bool</pre>
@@ -539,6 +772,15 @@
 </article>
 <article class="api-entry">
 <pre class="sig">pub impl @json.ToJson for Outcome</pre>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn OverlapPolicy::equal(Self, Self) -&gt; Bool</pre>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn OverlapPolicy::not_equal(Self, Self) -&gt; Bool</pre>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn OverlapPolicy::to_repr(Self) -&gt; @debug.Repr</pre>
 </article>
 <article class="api-entry">
 <pre class="sig">pub fn QueueInfo::equal(Self, Self) -&gt; Bool</pre>
@@ -678,6 +920,10 @@
 </section>
 <section class="api-package" id="pkg-moontask-flow">
 <h2>moontask/flow</h2>
+<h3>Functions and values</h3>
+<article class="api-entry">
+<pre class="sig">pub async fn run_saga(ArrayView[SagaStep]) -&gt; SagaOutcome</pre>
+</article>
 <h3>Errors</h3>
 <article class="api-entry">
 <pre class="sig">pub fn Refused::equal(Self, Self) -&gt; Bool</pre>
@@ -689,6 +935,35 @@
 <pre class="sig">pub fn Refused::to_repr(Self) -&gt; @debug.Repr</pre>
 </article>
 <h3>Types and methods</h3>
+<article class="api-entry">
+<pre class="sig">pub struct DurableState {</pre>
+<ul class="members"><li><code>activities</code><span>Map[String, @json.Json]</span></li><li><code>signals</code><span>Map[String, Array[@json.Json]]</span></li><li><code>mut wake_at : Int64?</code></li><li><code>}</code></li></ul>
+<div class="doc"><p>| Durable workflow execution state persisted across worker restarts.</p></div>
+</article>
+<article class="api-entry">
+<pre class="sig">pub async fn DurableState::activity(Self, String, async () -&gt; @json.Json) -&gt; @json.Json</pre>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn DurableState::new() -&gt; Self</pre>
+<div class="doc"><p>| Create an empty durable execution state.</p></div>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn DurableState::signal(Self, String, @json.Json) -&gt; Unit</pre>
+<div class="doc"><p>| Enqueue an external signal payload for <code>name</code>.</p></div>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn DurableState::sleep_until(Self, Int64, Int64) -&gt; Bool</pre>
+<div class="doc"><p>| Suspend execution until <code>at_ms</code> without holding a worker coroutine.</p>
+<p>Returns <code>true</code> when <code>now_ms</code> has reached or passed <code>at_ms</code> (ready to resume); returns <code>false</code> and records <code>wake_at</code> when still sleeping.</p></div>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn DurableState::take_signal(Self, String) -&gt; @json.Json?</pre>
+<div class="doc"><p>| Pop the next buffered signal payload for <code>name</code>, if available.</p></div>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn DurableState::wake_at(Self) -&gt; Int64?</pre>
+<div class="doc"><p>| Earliest timestamp the workflow is waiting to wake at, if sleeping.</p></div>
+</article>
 <article class="api-entry">
 <pre class="sig">pub struct Flow {</pre>
 <ul class="members"><li><code>id</code><span>String</span></li><li><code>schedule</code><span>@moontask.Schedule?</span></li><li><code>catchup</code><span>Bool</span></li><li><code>steps</code><span>Array[Step]</span></li><li><code>mut saver : &amp;@moonstate.Saver?</code></li><li><code>mut recorder : &amp;Recorder?</code></li><li><code>mut last : Int64?</code></li><li><code>}</code></li></ul>
@@ -755,6 +1030,24 @@
 </article>
 <article class="api-entry">
 <pre class="sig">pub impl Show for Run</pre>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn SagaOutcome::equal(Self, Self) -&gt; Bool</pre>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn SagaOutcome::not_equal(Self, Self) -&gt; Bool</pre>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn SagaOutcome::to_repr(Self) -&gt; @debug.Repr</pre>
+</article>
+<article class="api-entry">
+<pre class="sig">pub struct SagaStep {</pre>
+<ul class="members"><li><code>id</code><span>String</span></li><li><code>forward</code><span>async () -&gt; Result[@json.Json, String]</span></li><li><code>compensate</code><span>async (@json.Json) -&gt; Unit</span></li><li><code>}</code></li></ul>
+<div class="doc"><p>| One forward/compensate pair inside a <code>Saga</code>.</p></div>
+</article>
+<article class="api-entry">
+<pre class="sig">pub fn SagaStep::new(String, async () -&gt; Result[@json.Json, String], compensate? : async (@json.Json) -&gt; Unit) -&gt; Self</pre>
+<div class="doc"><p>| Create a Saga step with forward action and optional compensating action.</p></div>
 </article>
 <article class="api-entry">
 <pre class="sig">pub fn Status::code(Self) -&gt; String</pre>

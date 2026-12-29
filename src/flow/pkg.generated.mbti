@@ -9,6 +9,7 @@ import {
 }
 
 // Values
+pub async fn run_saga(ArrayView[SagaStep]) -> SagaOutcome
 
 // Errors
 #derive(Eq, @debug.Debug)
@@ -23,6 +24,18 @@ pub fn Refused::not_equal(Self, Self) -> Bool
 pub fn Refused::to_repr(Self) -> @debug.Repr
 
 // Types and methods
+pub struct DurableState {
+  activities : Map[String, @json.Json]
+  signals : Map[String, Array[@json.Json]]
+  mut wake_at : Int64?
+}
+pub async fn DurableState::activity(Self, String, async () -> @json.Json) -> @json.Json
+pub fn DurableState::new() -> Self
+pub fn DurableState::signal(Self, String, @json.Json) -> Unit
+pub fn DurableState::sleep_until(Self, Int64, Int64) -> Bool
+pub fn DurableState::take_signal(Self, String) -> @json.Json?
+pub fn DurableState::wake_at(Self) -> Int64?
+
 pub struct Flow {
   id : String
   schedule : @moontask.Schedule?
@@ -56,6 +69,22 @@ pub fn Run::output(Self, &Logger) -> Unit
 pub fn Run::output_of(Self, String) -> @json.Json?
 pub fn Run::to_string(Self) -> String
 pub impl Show for Run
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SagaOutcome {
+  Committed(results~ : Map[String, @json.Json])
+  Compensated(failed_step~ : String, error~ : String, compensated~ : Array[String])
+}
+pub fn SagaOutcome::equal(Self, Self) -> Bool
+pub fn SagaOutcome::not_equal(Self, Self) -> Bool
+pub fn SagaOutcome::to_repr(Self) -> @debug.Repr
+
+pub struct SagaStep {
+  id : String
+  forward : async () -> Result[@json.Json, String]
+  compensate : async (@json.Json) -> Unit
+}
+pub fn SagaStep::new(String, async () -> Result[@json.Json, String], compensate? : async (@json.Json) -> Unit) -> Self
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Status {

@@ -13,6 +13,8 @@ import {
   "moonbitstack/moonhttp/sse" @httpsse,
   "moonbitlang/core/encoding/utf8",
   "moonbitstack/moonjson",
+  "moonbitstack/moonp8s",
+  "moonbitstack/moonp8s/metric",
 }
 
 import {

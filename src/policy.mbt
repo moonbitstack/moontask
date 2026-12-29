@@ -147,3 +147,12 @@ pub fn Policy::backoff_delay(
 ) -> Int64 {
   self.backoff.delay(attempt, seed)
 }
+
+///|
+/// Decide whether an error classified by `@moonward.ErrorClass` may be retried.
+///
+/// `Refused` (caller/validation errors) never retries; `Broken` and `Exceeded`
+/// follow the task's retry budget and backoff policy.
+pub fn should_retry_class(class : @moonward.ErrorClass) -> Bool {
+  class.should_retry()
+}

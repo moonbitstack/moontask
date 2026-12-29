@@ -1,0 +1,23 @@
+// Generated file, DON'T EDIT IT
+package "moonbitstack/moontask/codegen"
+
+import {
+  "moonbitstack/moonast/gen",
+  "moonbitstack/moonast/quote",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+pub struct Annotated {
+}
+pub fn Annotated::generate(Self, Array[@gen.Decl]) -> @quote.Code raise
+pub fn Annotated::name(Self) -> String
+pub fn Annotated::new() -> Self
+pub impl @gen.Generator for Annotated
+
+// Type aliases
+
+// Traits

@@ -110,7 +110,7 @@ fn run_row(
 
 ///|
 async test "an outcome is written as one upsert, in the dialect's spelling" {
-  let sketch = Sketch::new(@moondb.Sqlite)
+  let sketch = Sketch::new(@moondb.Dialect::Sqlite)
   let store = @sql.Store::new(sketch, clock=fn() { 0L })
   let outcome : @spec.Outcome = {
     state: @spec.Succeeded,
@@ -120,7 +120,7 @@ async test "an outcome is written as one upsert, in the dialect's spelling" {
     at: 1700L,
   }
   store.store("run-1", outcome)
-  assert_eq(store.dialect(), @moondb.Sqlite)
+  assert_eq(store.dialect(), @moondb.Dialect::Sqlite)
   let sql = sketch.sql(0)
   assert_true(sql.contains("INSERT INTO moontask_outcome"))
   assert_true(sql.contains("ON CONFLICT (id) DO UPDATE"))
@@ -137,7 +137,7 @@ async test "an outcome is written as one upsert, in the dialect's spelling" {
 
 ///|
 async test "postgres numbers its placeholders and mysql has a clause of its own" {
-  let postgres = Sketch::new(@moondb.Postgres)
+  let postgres = Sketch::new(@moondb.Dialect::Postgres)
   let store = @sql.Store::new(postgres, clock=fn() { 0L })
   let outcome : @spec.Outcome = {
     state: @spec.Pending,
@@ -150,7 +150,7 @@ async test "postgres numbers its placeholders and mysql has a clause of its own"
   assert_true(postgres.sql(0).contains("$1, $2, $3, $4, $5, $6"))
   assert_true(postgres.sql(0).contains("excluded.state"))
 
-  let mysql = Sketch::new(@moondb.Mysql)
+  let mysql = Sketch::new(@moondb.Dialect::Mysql)
   let other = @sql.Store::new(mysql, clock=fn() { 0L })
   other.store("a", outcome)
   assert_true(mysql.sql(0).contains("ON DUPLICATE KEY UPDATE"))
@@ -160,7 +160,7 @@ async test "postgres numbers its placeholders and mysql has a clause of its own"
 
 ///|
 async test "a row is read back into the outcome it was written from" {
-  let sketch = Sketch::new(@moondb.Sqlite)
+  let sketch = Sketch::new(@moondb.Dialect::Sqlite)
   sketch.rows = [
     outcome_row(
       "SUCCESS",
@@ -183,14 +183,14 @@ async test "a row is read back into the outcome it was written from" {
 
 ///|
 async test "a run the store has never heard of answers nothing" {
-  let sketch = Sketch::new(@moondb.Sqlite)
+  let sketch = Sketch::new(@moondb.Dialect::Sqlite)
   let store = @sql.Store::new(sketch, clock=fn() { 0L })
   assert_eq(store.fetch("missing") is None, true)
 }
 
 ///|
 async test "an unknown state label is refused rather than guessed" {
-  let sketch = Sketch::new(@moondb.Sqlite)
+  let sketch = Sketch::new(@moondb.Dialect::Sqlite)
   sketch.rows = [
     outcome_row("WEIRD", @moondb.Value::Null, @moondb.Value::Null, 0, 0L),
   ]
@@ -212,7 +212,7 @@ async test "an unknown state label is refused rather than guessed" {
 
 ///|
 async test "ensure creates both tables and nothing else" {
-  let sketch = Sketch::new(@moondb.Mysql)
+  let sketch = Sketch::new(@moondb.Dialect::Mysql)
   let store = @sql.Store::new(sketch, clock=fn() { 0L })
   store.ensure()
   assert_eq(sketch.issued.length(), 2)
@@ -227,7 +227,7 @@ async test "ensure creates both tables and nothing else" {
 
 ///|
 async test "a run is written with its instant, its status and the time it was kept" {
-  let sketch = Sketch::new(@moondb.Sqlite)
+  let sketch = Sketch::new(@moondb.Dialect::Sqlite)
   let store = @sql.Store::new(sketch, clock=fn() { 9999L })
   let run : @flow.Run = {
     flow: "etl",
@@ -252,7 +252,7 @@ async test "a run is written with its instant, its status and the time it was ke
 
 ///|
 async test "runs reads a failure back with the words it failed with" {
-  let sketch = Sketch::new(@moondb.Sqlite)
+  let sketch = Sketch::new(@moondb.Dialect::Sqlite)
   sketch.rows = [
     run_row(
       "etl:2000",

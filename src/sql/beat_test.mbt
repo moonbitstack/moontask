@@ -84,9 +84,9 @@ pub impl @moondb.Driver for MemoryBeatDriver with fn dialect(self) -> @moondb.Di
 
 ///|
 async test "beat store: ensure and dialect-aware upsert SQL across SQLite, Postgres, MySQL" {
-  let sqlite_drv = MemoryBeatDriver::new(@moondb.Sqlite)
+  let sqlite_drv = MemoryBeatDriver::new(@moondb.Dialect::Sqlite)
   let sqlite_store = @sql.BeatStore::inline(sqlite_drv)
-  assert_eq(sqlite_store.dialect(), @moondb.Sqlite)
+  assert_eq(sqlite_store.dialect(), @moondb.Dialect::Sqlite)
   assert_eq(sqlite_store.table(), "moontask_beat")
   sqlite_store.ensure()
   assert_true(
@@ -95,14 +95,14 @@ async test "beat store: ensure and dialect-aware upsert SQL across SQLite, Postg
   sqlite_store.save({ name: "hourly", last_run_ms: 1000L, total_runs: 1L, })
   assert_true(sqlite_drv.issued[1].0.contains("ON CONFLICT (name) DO UPDATE"))
 
-  let pg_drv = MemoryBeatDriver::new(@moondb.Postgres)
+  let pg_drv = MemoryBeatDriver::new(@moondb.Dialect::Postgres)
   let pg_store = @sql.BeatStore::inline(pg_drv, table="custom_beat")
   assert_eq(pg_store.table(), "custom_beat")
   pg_store.save({ name: "hourly", last_run_ms: 2000L, total_runs: 2L, })
   assert_true(pg_drv.issued[0].0.contains("VALUES ($1, $2, $3)"))
   assert_true(pg_drv.issued[0].0.contains("excluded.last_run_ms"))
 
-  let mysql_drv = MemoryBeatDriver::new(@moondb.Mysql)
+  let mysql_drv = MemoryBeatDriver::new(@moondb.Dialect::Mysql)
   let mysql_store = @sql.BeatStore::inline(mysql_drv)
   mysql_store.ensure()
   assert_true(mysql_drv.issued[0].0.contains("VARCHAR(191)"))
@@ -113,7 +113,7 @@ async test "beat store: ensure and dialect-aware upsert SQL across SQLite, Postg
 
 ///|
 async test "beat store: due_entries persists cursors and prevents duplicate fire across restart" {
-  let drv = MemoryBeatDriver::new(@moondb.Sqlite)
+  let drv = MemoryBeatDriver::new(@moondb.Dialect::Sqlite)
   let store1 = @sql.BeatStore::inline(drv)
   store1.ensure()
   assert_eq(store1.load("cleanup"), None)

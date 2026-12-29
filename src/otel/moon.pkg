@@ -1,0 +1,5 @@
+// End-to-end W3C traceparent/tracestate propagation across task enqueue and execution.
+import {
+  "moonbitstack/moontel",
+  "moonbitstack/moontask/spec",
+}

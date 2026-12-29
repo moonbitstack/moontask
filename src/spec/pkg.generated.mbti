@@ -56,6 +56,21 @@ pub(all) enum ChordState {
 }
 
 #derive(Eq, @debug.Debug)
+pub(all) struct DeadLetter {
+  id : String
+  queue : String
+  message : Message
+  reason : String
+  retries : Int32
+  failed_at : Int64
+  worker : String
+}
+pub fn DeadLetter::equal(Self, Self) -> Bool
+pub fn DeadLetter::new(Message, String, Int64, worker? : String) -> Self
+pub fn DeadLetter::not_equal(Self, Self) -> Bool
+pub fn DeadLetter::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
 pub(all) struct Delivery {
   message : Message
   queue : String
@@ -114,6 +129,17 @@ pub impl @json.FromJson for Outcome
 pub impl @json.ToJson for Outcome
 
 #derive(Eq, @debug.Debug)
+pub(all) enum OverlapPolicy {
+  Allow
+  Skip
+  Replace
+  BufferOne
+}
+pub fn OverlapPolicy::equal(Self, Self) -> Bool
+pub fn OverlapPolicy::not_equal(Self, Self) -> Bool
+pub fn OverlapPolicy::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
 pub(all) struct QueueInfo {
   name : String
   ready : Int64
@@ -165,7 +191,20 @@ pub(open) trait Counter {
   async fn settle(Self, Chord, String, Outcome) -> ChordState raise Refused
 }
 
+pub(open) trait DeadLetterStore {
+  async fn dead_put(Self, DeadLetter) -> Unit raise Refused
+  async fn dead_list(Self, queue? : String, limit~ : Int32) -> Array[DeadLetter] raise Refused
+  async fn dead_take(Self, String) -> DeadLetter? raise Refused
+  async fn dead_purge(Self, queue? : String, before? : Int64) -> Int64 raise Refused
+}
+
 pub(open) trait Inspector {
   async fn queues(Self) -> Array[QueueInfo] raise Refused
   async fn peek(Self, String, limit~ : Int32) -> Array[Message] raise Refused
+}
+
+pub(open) trait LeaderLock {
+  async fn acquire(Self, String, String, Int64) -> Bool raise Refused
+  async fn renew(Self, String, String, Int64) -> Bool raise Refused
+  async fn release(Self, String, String) -> Unit raise Refused
 }

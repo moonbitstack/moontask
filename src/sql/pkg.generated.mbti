@@ -3,12 +3,22 @@ package "moonbitstack/moontask/sql"
 
 import {
   "moonbitlang/core/debug",
-  "moonbitstack/moondb",
   "moonbitstack/moontask/flow",
-  "moonbitstack/moontask/spec",
 }
 
 // Values
+pub async fn enqueue_tx(&@moonbitstack/moondb/spec.AsyncDriver, String, @moonbitstack/moontask/spec.Message, Int64, table? : String) -> Unit raise @moonbitstack/moontask/spec.Refused
+
+pub fn lock_ddl(@moonbitstack/moondb/spec.Dialect, String) -> String
+
+pub fn outbox_ddl(@moonbitstack/moondb/spec.Dialect, String) -> String
+
+pub fn outbox_select_sql(@moonbitstack/moondb/spec.Dialect, String, Int32) -> String
+
+pub fn queue_claim_sql(@moonbitstack/moondb/spec.Dialect, String) -> String
+
+pub fn queue_ddl(@moonbitstack/moondb/spec.Dialect, String) -> String
+
 pub let tables : Tables
 
 // Errors
@@ -25,53 +35,90 @@ pub fn BeatEntryState::not_equal(Self, Self) -> Bool
 pub fn BeatEntryState::to_repr(Self) -> @debug.Repr
 
 pub struct BeatStore {
-  driver : &@moondb.AsyncDriver
-  dialect : @moondb.Dialect
+  driver : &@moonbitstack/moondb/spec.AsyncDriver
+  dialect : @moonbitstack/moondb/spec.Dialect
   table : String
 }
-pub fn BeatStore::dialect(Self) -> @moondb.Dialect
-pub async fn BeatStore::due_entries(Self, ArrayView[(String, Int64)], Int64) -> Array[BeatEntryState] raise @spec.Refused
-pub async fn BeatStore::ensure(Self) -> Unit raise @spec.Refused
-pub fn BeatStore::inline(&@moondb.Driver, table? : String) -> Self
-pub async fn BeatStore::load(Self, String) -> BeatEntryState? raise @spec.Refused
-pub fn BeatStore::new(&@moondb.AsyncDriver, table? : String) -> Self
-pub async fn BeatStore::save(Self, BeatEntryState) -> Unit raise @spec.Refused
+pub fn BeatStore::dialect(Self) -> @moonbitstack/moondb/spec.Dialect
+pub async fn BeatStore::due_entries(Self, ArrayView[(String, Int64)], Int64) -> Array[BeatEntryState] raise @moonbitstack/moontask/spec.Refused
+pub async fn BeatStore::ensure(Self) -> Unit raise @moonbitstack/moontask/spec.Refused
+pub fn BeatStore::inline(&@moonbitstack/moondb/spec.Driver, table? : String) -> Self
+pub async fn BeatStore::load(Self, String) -> BeatEntryState? raise @moonbitstack/moontask/spec.Refused
+pub fn BeatStore::new(&@moonbitstack/moondb/spec.AsyncDriver, table? : String) -> Self
+pub async fn BeatStore::save(Self, BeatEntryState) -> Unit raise @moonbitstack/moontask/spec.Refused
 pub fn BeatStore::table(Self) -> String
 
 pub struct Inline {
-  inner : &@moondb.Driver
+  inner : &@moonbitstack/moondb/spec.Driver
 }
-pub async fn Inline::begin(Self) -> Unit raise @moondb.DbError
-pub fn Inline::capabilities(Self) -> @moondb.Capabilities
+pub async fn Inline::begin(Self) -> Unit raise @moonbitstack/moondb/spec.DbError
+pub fn Inline::capabilities(Self) -> @moonbitstack/moondb/spec.Capabilities
 pub async fn Inline::close(Self) -> Unit
-pub async fn Inline::commit(Self) -> Unit raise @moondb.DbError
-pub fn Inline::dialect(Self) -> @moondb.Dialect
-pub async fn Inline::execute(Self, String, Array[@moondb.Value]) -> @moondb.ExecResult raise @moondb.DbError
-pub fn Inline::new(&@moondb.Driver) -> Self
+pub async fn Inline::commit(Self) -> Unit raise @moonbitstack/moondb/spec.DbError
+pub fn Inline::dialect(Self) -> @moonbitstack/moondb/spec.Dialect
+pub async fn Inline::execute(Self, String, Array[@moonbitstack/moondb/spec.Value]) -> @moonbitstack/moondb/spec.ExecResult raise @moonbitstack/moondb/spec.DbError
+pub fn Inline::new(&@moonbitstack/moondb/spec.Driver) -> Self
 pub async fn Inline::ping(Self) -> Bool
-pub async fn Inline::prepare(Self, String) -> &@moondb.AsyncStmt raise @moondb.DbError
-pub async fn Inline::query(Self, String, Array[@moondb.Value]) -> Array[@moondb.Row] raise @moondb.DbError
-pub async fn Inline::query_stream(Self, String, Array[@moondb.Value]) -> &@moondb.AsyncCursor raise @moondb.DbError
-pub async fn Inline::rollback(Self) -> Unit raise @moondb.DbError
-pub impl @moondb.AsyncDriver for Inline
+pub async fn Inline::prepare(Self, String) -> &@moonbitstack/moondb/spec.AsyncStmt raise @moonbitstack/moondb/spec.DbError
+pub async fn Inline::query(Self, String, Array[@moonbitstack/moondb/spec.Value]) -> Array[@moonbitstack/moondb/spec.Row] raise @moonbitstack/moondb/spec.DbError
+pub async fn Inline::query_stream(Self, String, Array[@moonbitstack/moondb/spec.Value]) -> &@moonbitstack/moondb/spec.AsyncCursor raise @moonbitstack/moondb/spec.DbError
+pub async fn Inline::rollback(Self) -> Unit raise @moonbitstack/moondb/spec.DbError
+pub impl @moonbitstack/moondb/spec.AsyncDriver for Inline
+
+pub struct OutboxRelay {
+  driver : &@moonbitstack/moondb/spec.AsyncDriver
+  dialect : @moonbitstack/moondb/spec.Dialect
+  table : String
+}
+pub async fn OutboxRelay::ensure(Self) -> Unit raise @moonbitstack/moontask/spec.Refused
+pub async fn OutboxRelay::flush(Self, &@moonbitstack/moontask/spec.Broker, limit? : Int32) -> Int32 raise @moonbitstack/moontask/spec.Refused
+pub fn OutboxRelay::new(&@moonbitstack/moondb/spec.AsyncDriver, table? : String) -> Self
+
+pub struct SqlBroker {
+  driver : &@moonbitstack/moondb/spec.AsyncDriver
+  dialect : @moonbitstack/moondb/spec.Dialect
+  clock : () -> Int64
+  table : String
+}
+pub async fn SqlBroker::ack(Self, @moonbitstack/moontask/spec.Delivery) -> Unit raise @moonbitstack/moontask/spec.Refused
+pub async fn SqlBroker::consume(Self, ArrayView[String], prefetch~ : Int32) -> @moonbitstack/moontask/spec.Delivery raise @moonbitstack/moontask/spec.Refused
+pub async fn SqlBroker::ensure(Self) -> Unit raise @moonbitstack/moontask/spec.Refused
+pub fn SqlBroker::inline(&@moonbitstack/moondb/spec.Driver, clock~ : () -> Int64, table? : String) -> Self
+pub fn SqlBroker::new(&@moonbitstack/moondb/spec.AsyncDriver, clock~ : () -> Int64, table? : String) -> Self
+pub async fn SqlBroker::publish(Self, String, @moonbitstack/moontask/spec.Message) -> Unit raise @moonbitstack/moontask/spec.Refused
+pub async fn SqlBroker::reject(Self, @moonbitstack/moontask/spec.Delivery, requeue~ : Bool) -> Unit raise @moonbitstack/moontask/spec.Refused
+pub impl @moonbitstack/moontask/spec.Broker for SqlBroker
+
+pub struct SqlLock {
+  driver : &@moonbitstack/moondb/spec.AsyncDriver
+  dialect : @moonbitstack/moondb/spec.Dialect
+  clock : () -> Int64
+  table : String
+}
+pub async fn SqlLock::acquire(Self, String, String, Int64) -> Bool raise @moonbitstack/moontask/spec.Refused
+pub async fn SqlLock::ensure(Self) -> Unit raise @moonbitstack/moontask/spec.Refused
+pub fn SqlLock::new(&@moonbitstack/moondb/spec.AsyncDriver, clock~ : () -> Int64, table? : String) -> Self
+pub async fn SqlLock::release(Self, String, String) -> Unit raise @moonbitstack/moontask/spec.Refused
+pub async fn SqlLock::renew(Self, String, String, Int64) -> Bool raise @moonbitstack/moontask/spec.Refused
+pub impl @moonbitstack/moontask/spec.LeaderLock for SqlLock
 
 pub struct Store {
-  driver : &@moondb.AsyncDriver
-  dialect : @moondb.Dialect
+  driver : &@moonbitstack/moondb/spec.AsyncDriver
+  dialect : @moonbitstack/moondb/spec.Dialect
   clock : () -> Int64
   tables : Tables
 }
-pub fn Store::dialect(Self) -> @moondb.Dialect
-pub async fn Store::ensure(Self) -> Unit raise @spec.Refused
-pub async fn Store::fetch(Self, String) -> @spec.Outcome? raise @spec.Refused
-pub fn Store::inline(&@moondb.Driver, clock~ : () -> Int64, tables? : Tables) -> Self
-pub fn Store::new(&@moondb.AsyncDriver, clock~ : () -> Int64, tables? : Tables) -> Self
+pub fn Store::dialect(Self) -> @moonbitstack/moondb/spec.Dialect
+pub async fn Store::ensure(Self) -> Unit raise @moonbitstack/moontask/spec.Refused
+pub async fn Store::fetch(Self, String) -> @moonbitstack/moontask/spec.Outcome? raise @moonbitstack/moontask/spec.Refused
+pub fn Store::inline(&@moonbitstack/moondb/spec.Driver, clock~ : () -> Int64, tables? : Tables) -> Self
+pub fn Store::new(&@moonbitstack/moondb/spec.AsyncDriver, clock~ : () -> Int64, tables? : Tables) -> Self
 pub async fn Store::record(Self, @flow.Run) -> Unit
 pub async fn Store::runs(Self, String, limit~ : Int32) -> Array[@flow.Run]
-pub async fn Store::store(Self, String, @spec.Outcome) -> Unit raise @spec.Refused
+pub async fn Store::store(Self, String, @moonbitstack/moontask/spec.Outcome) -> Unit raise @moonbitstack/moontask/spec.Refused
 pub fn Store::tables(Self) -> Tables
 pub impl @flow.Recorder for Store
-pub impl @spec.Backend for Store
+pub impl @moonbitstack/moontask/spec.Backend for Store
 
 pub(all) struct Tables {
   outcome : String

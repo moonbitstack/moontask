@@ -23,7 +23,7 @@ async test "an outcome is written, replaced and read back from a real database" 
   store.ensure()
   // A second ensure must not fail: it is what every start-up calls.
   store.ensure()
-  assert_eq(store.dialect(), @moondb.Sqlite)
+  assert_eq(store.dialect(), @moondb.Dialect::Sqlite)
 
   let settled : @spec.Outcome = {
     state: @spec.Succeeded,

@@ -1,0 +1,8 @@
+// Compile-time annotation generator library for `#task.{def,job,workflow,cron}`.
+import {
+  "moonbitstack/moonast/quote",
+  "moonbitstack/moonast/attr",
+  "moonbitstack/moonast/gen",
+  "moonbitlang/parser/attribute",
+  "moonbitlang/core/string",
+}

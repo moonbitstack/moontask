@@ -42,7 +42,7 @@ fn placeholders(
 /// text type and use it everywhere.
 fn long_text(dialect : @moondb.Dialect) -> String {
   match dialect {
-    @moondb.Mysql => "LONGTEXT"
+    @moondb.Dialect::Mysql => "LONGTEXT"
     _ => "TEXT"
   }
 }
@@ -52,7 +52,7 @@ fn long_text(dialect : @moondb.Dialect) -> String {
 /// `VARCHAR(255)` pair would not fit; the other dialects index text as it is.
 fn key_text(dialect : @moondb.Dialect) -> String {
   match dialect {
-    @moondb.Mysql => "VARCHAR(191)"
+    @moondb.Dialect::Mysql => "VARCHAR(191)"
     _ => "TEXT"
   }
 }
@@ -63,7 +63,7 @@ fn outcome_ddl(dialect : @moondb.Dialect, table : String) -> String {
   let key = key_text(dialect)
   let text = long_text(dialect)
   let retries = match dialect {
-    @moondb.Mysql => "INT"
+    @moondb.Dialect::Mysql => "INT"
     _ => "INTEGER"
   }
   "CREATE TABLE IF NOT EXISTS " +
@@ -112,7 +112,7 @@ fn outcome_upsert(dialect : @moondb.Dialect, table : String) -> String {
   let values = "VALUES (" + placeholders(dialect, 1, 6) + ")"
   let head = "INSERT INTO " + table + " " + columns + " " + values
   match dialect {
-    @moondb.Mysql =>
+    @moondb.Dialect::Mysql =>
       head +
       " ON DUPLICATE KEY UPDATE state = VALUES(state), result = VALUES(result), error = VALUES(error), retries = VALUES(retries), updated_at = VALUES(updated_at)"
     _ =>
@@ -138,7 +138,7 @@ fn run_upsert(dialect : @moondb.Dialect, table : String) -> String {
   let values = "VALUES (" + placeholders(dialect, 1, 7) + ")"
   let head = "INSERT INTO " + table + " " + columns + " " + values
   match dialect {
-    @moondb.Mysql =>
+    @moondb.Dialect::Mysql =>
       head +
       " ON DUPLICATE KEY UPDATE instant = VALUES(instant), status = VALUES(status), error = VALUES(error), state = VALUES(state), updated_at = VALUES(updated_at)"
     _ =>

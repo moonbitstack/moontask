@@ -9,8 +9,10 @@ import {
   "moonbitstack/moondate",
   "moonbitstack/moondate/cron",
   "moonbitstack/moondi",
+  "moonbitstack/moonknob",
   "moonbitstack/moonstate",
   "moonbitstack/moontask/spec",
+  "moonbitstack/moonward",
 }
 
 // Values
@@ -27,6 +29,12 @@ pub fn milliseconds_of(@moondate.Moment) -> Int64?
 pub fn moment_of(Int64) -> @moondate.Moment?
 
 pub let policy : Policy
+
+pub async fn replay_dead(&@spec.Broker, &@spec.DeadLetterStore, String) -> Bool raise @spec.Refused
+
+pub fn resolve_overlap(@spec.OverlapPolicy, Bool) -> (Bool, Bool)
+
+pub fn should_retry_class(@moonward.ErrorClass) -> Bool
 
 // Errors
 
@@ -68,13 +76,29 @@ pub struct Beat {
   app : App
   entries : Array[BeatEntry]
   mut stopping : Bool
+  mut lock : &@spec.LeaderLock?
+  mut owner : String
+  mut lock_ttl_ms : Int64
 }
-pub fn[A : @json.ToJson, R] Beat::add(Self, String, Task[A, R], A, Schedule) -> Unit
+pub fn[A : @json.ToJson, R] Beat::add(Self, String, Task[A, R], A, Schedule, overlap? : @spec.OverlapPolicy) -> Unit
+pub fn Beat::overlap_of(Self, String) -> @spec.OverlapPolicy?
+pub fn Beat::pause(Self, String) -> Bool
 pub fn Beat::pending(Self) -> Array[(String, Int64)]
 pub async fn Beat::run(Self) -> Unit raise @spec.Refused
 pub fn Beat::stop(Self) -> Unit
+pub async fn Beat::trigger_now(Self, String) -> Bool raise @spec.Refused
+pub fn Beat::unpause(Self, String) -> Bool
+pub fn Beat::with_leader_lock(Self, &@spec.LeaderLock, owner? : String, ttl_ms? : Int64) -> Self
 
 type BeatEntry
+
+pub struct Bulkhead {
+  limiters : Map[String, @moonward.Limiter]
+  default_limit : Int32
+}
+pub fn Bulkhead::flying(Self, String) -> Int32
+pub fn Bulkhead::new(default_limit? : Int32) -> Self
+pub fn Bulkhead::try_acquire(Self, String, Int64) -> @moonward.Lease?
 
 #derive(Eq, @debug.Debug)
 pub(all) struct Context {
@@ -90,12 +114,33 @@ pub fn Context::equal(Self, Self) -> Bool
 pub fn Context::not_equal(Self, Self) -> Bool
 pub fn Context::to_repr(Self) -> @debug.Repr
 
+type DedupEntry
+
+pub struct DedupWindow {
+  entries : Map[String, DedupEntry]
+}
+pub fn DedupWindow::active_count(Self, Int64) -> Int32
+pub fn DedupWindow::claim(Self, String, String, Int64, Int64) -> Result[String, String]
+pub fn DedupWindow::lookup(Self, String, Int64) -> String?
+pub fn DedupWindow::new() -> Self
+pub fn DedupWindow::prune(Self, Int64) -> Int32
+pub fn DedupWindow::release(Self, String) -> Unit
+
 pub struct Dispatch {
   app : App
   queue : String
 }
 pub async fn Dispatch::each(Self, Array[@moonstate.Work]) -> Array[@moonstate.Done]
 pub impl @moonstate.Executor for Dispatch
+
+pub struct FenceGuard {
+  epochs : Map[String, Int64]
+}
+pub fn FenceGuard::accept(Self, String, Int64) -> Bool
+pub fn FenceGuard::current(Self, String) -> Int64
+pub fn FenceGuard::new() -> Self
+pub fn FenceGuard::next_epoch(Self, String) -> Int64
+pub fn FenceGuard::release(Self, String) -> Unit
 
 pub struct Handle[R] {
   app : App
@@ -110,7 +155,22 @@ pub fn Handle::of_json(App, Array[String], Bool) -> Self[@json.Json]
 pub async fn[R] Handle::revoke(Self[R], terminate? : Bool) -> Unit raise @spec.Refused
 pub async fn[R] Handle::state(Self[R]) -> @spec.State raise @spec.Refused
 
-type Limiter
+pub struct Heartbeat {
+  id : String
+  clock : () -> Int64
+  mut beats : Int32
+  mut last_at : Int64
+  mut stopped : Bool
+}
+pub fn Heartbeat::beat(Self) -> Int64
+pub fn Heartbeat::count(Self) -> Int32
+pub fn Heartbeat::is_stopped(Self) -> Bool
+pub fn Heartbeat::last_at(Self) -> Int64
+pub fn Heartbeat::new(String, () -> Int64) -> Self
+pub async fn Heartbeat::run_loop(Self, Int64, async (String, Int64) -> Unit) -> Unit
+pub fn Heartbeat::stop(Self) -> Unit
+
+type LockLease
 
 pub struct MemoryBroker {
   clock : () -> Int64
@@ -140,6 +200,26 @@ pub impl @spec.Broker for MemoryBroker
 pub impl @spec.Counter for MemoryBroker
 pub impl @spec.Inspector for MemoryBroker
 
+pub struct MemoryDeadLetter {
+  entries : Array[@spec.DeadLetter]
+}
+pub async fn MemoryDeadLetter::dead_list(Self, queue? : String, limit~ : Int32) -> Array[@spec.DeadLetter] raise @spec.Refused
+pub async fn MemoryDeadLetter::dead_purge(Self, queue? : String, before? : Int64) -> Int64 raise @spec.Refused
+pub async fn MemoryDeadLetter::dead_put(Self, @spec.DeadLetter) -> Unit raise @spec.Refused
+pub async fn MemoryDeadLetter::dead_take(Self, String) -> @spec.DeadLetter? raise @spec.Refused
+pub fn MemoryDeadLetter::new() -> Self
+pub impl @spec.DeadLetterStore for MemoryDeadLetter
+
+pub struct MemoryLock {
+  clock : () -> Int64
+  leases : Map[String, LockLease]
+}
+pub async fn MemoryLock::acquire(Self, String, String, Int64) -> Bool raise @spec.Refused
+pub fn MemoryLock::new(() -> Int64) -> Self
+pub async fn MemoryLock::release(Self, String, String) -> Unit raise @spec.Refused
+pub async fn MemoryLock::renew(Self, String, String, Int64) -> Bool raise @spec.Refused
+pub impl @spec.LeaderLock for MemoryLock
+
 #derive(Eq, @debug.Debug)
 pub(all) struct Policy {
   queue : String
@@ -153,6 +233,8 @@ pub(all) struct Policy {
 pub fn Policy::backoff_delay(Self, Int32, String) -> Int64
 pub fn Policy::equal(Self, Self) -> Bool
 pub fn Policy::not_equal(Self, Self) -> Bool
+#callsite(autofill(loc))
+pub fn Policy::resolve(preset? : Self, config? : TaskConfig, queue? : String, retries? : Int32, backoff? : Backoff, timeout? : Int64?, acks_late? : Bool, ignore_result? : Bool, rate? : Rate?, wins? : @moonknob.Wins, clash? : @moonknob.OnClash[Self], loc~ : SourceLoc) -> Self
 pub fn Policy::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
@@ -163,6 +245,8 @@ pub(all) struct Rate {
 pub fn Rate::equal(Self, Self) -> Bool
 pub fn Rate::not_equal(Self, Self) -> Bool
 pub fn Rate::to_repr(Self) -> @debug.Repr
+
+type RateWindow
 
 type Registered
 
@@ -210,6 +294,31 @@ pub async fn[A : @json.ToJson, R : @json.FromJson] Task::send(Self[A, R], A, eta
 pub fn[A : @json.ToJson, R] Task::sig(Self[A, R], A) -> Sig
 pub fn[A, R, B : @json.ToJson] Task::starmap(Self[A, R], Array[B]) -> Sig raise @spec.Refused
 
+#derive(Eq, @debug.Debug)
+pub(all) struct TaskConfig {
+  queue : String?
+  retries : Int32?
+  backoff : Backoff?
+  timeout : Int64??
+  acks_late : Bool?
+  ignore_result : Bool?
+  rate : Rate??
+}
+pub fn TaskConfig::equal(Self, Self) -> Bool
+pub fn TaskConfig::new(queue? : String, retries? : Int32, backoff? : Backoff, timeout? : Int64?, acks_late? : Bool, ignore_result? : Bool, rate? : Rate?) -> Self
+pub fn TaskConfig::not_equal(Self, Self) -> Bool
+pub fn TaskConfig::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct UniquePolicy {
+  key : String
+  ttl_ms : Int64
+}
+pub fn UniquePolicy::equal(Self, Self) -> Bool
+pub fn UniquePolicy::new(key? : String, ttl_ms? : Int64) -> Self
+pub fn UniquePolicy::not_equal(Self, Self) -> Bool
+pub fn UniquePolicy::to_repr(Self) -> @debug.Repr
+
 type Wiring
 
 pub struct Worker {
@@ -217,15 +326,20 @@ pub struct Worker {
   queues : Array[String]
   concurrency : Int32
   prefetch : Int32
-  limiters : Map[String, Limiter]
+  limiters : Map[String, RateWindow]
+  bulkhead : Bulkhead
   consumers : Array[@async.Task[Unit]]
   mut inflight : Int32
   mut stopping : Bool
   done : @cond_var.Cond
   mut failure : Error?
   mut di_container : @moondi.Container?
+  mut dead_letter : &@spec.DeadLetterStore?
+  fences : FenceGuard
 }
+pub fn Worker::bulkhead(Self) -> Bulkhead
 pub fn Worker::di_container(Self) -> @moondi.Container?
+pub fn Worker::fences(Self) -> FenceGuard
 pub fn Worker::is_stopping(Self) -> Bool
 pub fn Worker::open_di_scope(Self) -> @moondi.Scope?
 pub fn Worker::prefetch(Self) -> Int32
@@ -233,6 +347,7 @@ pub fn Worker::queues(Self) -> Array[String]
 pub async fn Worker::run(Self) -> Unit
 pub async fn Worker::stop(Self, grace? : Int64) -> Unit
 pub fn Worker::with_container(Self, @moondi.Container) -> Self
+pub fn Worker::with_dead_letter(Self, &@spec.DeadLetterStore) -> Self
 
 // Type aliases
 

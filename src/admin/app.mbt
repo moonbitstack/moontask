@@ -2,42 +2,27 @@
 
 ///|
 /// A management interface over one app.
-///
-/// The app is the only thing it needs to send and revoke; the queues it reports
-/// come from the broker's `Inspector`, which a broker may or may not implement,
-/// and a page shows what it can when it is absent.
 pub struct Admin {
   app : @moontask.App
   inspector : &@tspec.Inspector?
-  /// How many count frames the event stream sends before it ends. 0 streams
-  /// until the server closes the connection.
+  dlq : &@tspec.DeadLetterStore?
   frames : Int32
-  /// How long between those frames, in milliseconds.
   interval : Int64
 }
 
 ///|
-/// A management interface over `app`, reporting the queues of `inspector` when
-/// one is given.
-///
-/// `frames` and `interval` shape the live stream: a page that stays open wants
-/// an endless one, and a test wants a short one that finishes.
 pub fn Admin::new(
   app : @moontask.App,
   inspector? : &@tspec.Inspector,
+  dlq? : &@tspec.DeadLetterStore,
   frames~ : Int32 = 0,
   interval~ : Int64 = 1000L,
 ) -> Admin {
-  { app, inspector, frames, interval, }
+  { app, inspector, dlq, frames, interval, }
 }
 
 ///|
 /// The application, as one ASGI callable.
-///
-/// `GET /` is the page, `GET /api/tasks`, `GET /api/queues` and
-/// `GET /api/results/{id}` are the reports, `POST /api/tasks/{name}` sends a run,
-/// `POST /api/results/{id}/revoke` cancels one, and `GET /api/events` is the
-/// server-sent event stream of queue counts.
 pub fn Admin::to_asgi(self : Admin) -> @moonasgi.AsgiApp {
   async fn(scope, receive, send) {
     match scope {
@@ -48,9 +33,7 @@ pub fn Admin::to_asgi(self : Admin) -> @moonasgi.AsgiApp {
             self.send_json(send, 500, body)
           }
         }
-      @spec.Scope::Lifespan(_) =>
-        // The application holds no state of its own to open or close.
-        ()
+      @spec.Scope::Lifespan(_) => ()
       @spec.Scope::WebSocket(_) =>
         self.send_json(
           send,
@@ -74,10 +57,63 @@ async fn Admin::handle_http(
     ("GET", "/") => self.send_html(send, page())
     ("GET", "/api/tasks") => self.send_json(send, 200, self.tasks_json())
     ("GET", "/api/queues") => self.send_json(send, 200, self.queues_json())
+    ("GET", "/api/dlq") => self.send_json(send, 200, self.dlq_json())
+    ("GET", "/metrics") => {
+      let queues = match self.inspector {
+        Some(insp) => insp.queues()
+        None => []
+      }
+      let dead_count = match self.dlq {
+        Some(store) => store.dead_list(limit=0).length().to_int64()
+        None => 0L
+      }
+      send(
+        @spec.Event::HttpResponseStart(
+          status=200,
+          headers=[
+            (
+              "content-type", "application/openmetrics-text; version=1.0.0; charset=utf-8",
+            ),
+          ],
+          trailers=false,
+        ),
+      )
+      send(
+        @spec.Event::HttpResponseBody(
+          body=@utf8.encode(render_metrics(queues, dead_count~)),
+          more_body=false,
+        ),
+      )
+    }
     ("GET", "/api/events") => self.stream_events(send)
     ("POST", _) => {
       let body = read_body(receive)
-      if path.has_prefix("/api/results/") && path.has_suffix("/revoke") {
+      if path == "/api/dlq/purge" {
+        let count = match self.dlq {
+          Some(store) => store.dead_purge()
+          None => 0L
+        }
+        self.send_json(
+          send,
+          200,
+          Json::object({ "purged": Json::number(count.to_double()) }),
+        )
+      } else if path.has_prefix("/api/dlq/") && path.has_suffix("/replay") {
+        let id = between(path, "/api/dlq/", "/replay")
+        let ok = match self.dlq {
+          Some(store) => @moontask.replay_dead(self.app.broker, store, id)
+          None => false
+        }
+        self.send_json(
+          send,
+          if ok {
+            200
+          } else {
+            404
+          },
+          Json::object({ "replayed": Json::boolean(ok) }),
+        )
+      } else if path.has_prefix("/api/results/") && path.has_suffix("/revoke") {
         let id = between(path, "/api/results/", "/revoke")
         self.revoke(id) catch {
           @tspec.Refused::Missing(_) =>
@@ -143,106 +179,6 @@ async fn Admin::handle_http(
 }
 
 ///|
-/// The registered tasks, with the policy each runs under.
-fn Admin::tasks_json(self : Admin) -> Json {
-  let tasks = []
-  for name in self.app.task_names() {
-    match self.app.policy_of(name) {
-      Some(policy) =>
-        tasks.push(
-          Json::object({
-            "name": Json::string(name),
-            "queue": Json::string(policy.queue),
-            "retries": Json::number(policy.retries.to_double()),
-            "timeout": match policy.timeout {
-              Some(limit) => Json::number(limit.to_double())
-              None => Json::null()
-            },
-            "acks_late": Json::boolean(policy.acks_late),
-            "rate": match policy.rate {
-              Some(rate) =>
-                Json::object({
-                  "count": Json::number(rate.count.to_double()),
-                  "per": Json::number(rate.per.to_double()),
-                })
-              None => Json::null()
-            },
-          }),
-        )
-      None => ()
-    }
-  }
-  Json::array(tasks)
-}
-
-///|
-/// What each queue holds, or an empty list when the broker cannot say.
-async fn Admin::queues_json(self : Admin) -> Json raise @tspec.Refused {
-  let inspector = match self.inspector {
-    Some(inspector) => inspector
-    None => return Json::array([])
-  }
-  let queues = []
-  for info in inspector.queues() {
-    queues.push(
-      Json::object({
-        "name": Json::string(info.name),
-        "ready": Json::number(info.ready.to_double()),
-        "delayed": Json::number(info.delayed.to_double()),
-        "unacked": Json::number(info.unacked.to_double()),
-      }),
-    )
-  }
-  Json::array(queues)
-}
-
-///|
-/// The result of one run: its state and the value or the error.
-async fn Admin::result_json(
-  self : Admin,
-  id : String,
-) -> Json raise @tspec.Refused {
-  let backend = match self.app.backend_of() {
-    Some(backend) => backend
-    None => raise @tspec.Refused::Missing(kind="backend")
-  }
-  match backend.fetch(id) {
-    Some(outcome) =>
-      Json::object({
-        "id": Json::string(id),
-        "state": Json::string(outcome.state.code()),
-        "result": outcome.result.unwrap_or(Json::null()),
-        "error": match outcome.error {
-          Some(error) => Json::string(error)
-          None => Json::null()
-        },
-        "retries": Json::number(outcome.retries.to_double()),
-        "at": Json::number(outcome.at.to_double()),
-      })
-    None =>
-      Json::object({ "id": Json::string(id), "state": Json::string("PENDING") })
-  }
-}
-
-///|
-/// Cancel one run.
-async fn Admin::revoke(self : Admin, id : String) -> Unit raise @tspec.Refused {
-  let backend = match self.app.backend_of() {
-    Some(backend) => backend
-    None => raise @tspec.Refused::Missing(kind="backend")
-  }
-  let outcome : @tspec.Outcome = {
-    state: @tspec.Revoked,
-    result: None,
-    error: None,
-    retries: 0,
-    at: self.app.now(),
-  }
-  backend.store(id, outcome)
-}
-
-///|
-/// Send a frame of queue counts every `interval`, `frames` times.
 async fn Admin::stream_events(
   self : Admin,
   send : async (@spec.Event) -> Unit,
@@ -312,7 +248,6 @@ async fn Admin::send_html(
 }
 
 ///|
-/// The whole request body, however many chunks it came in.
 async fn read_body(receive : async () -> @spec.Event) -> String {
   let builder = StringBuilder()
   let mut more = true

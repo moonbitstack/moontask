@@ -6,6 +6,7 @@ import {
 }
 
 // Values
+pub fn render_metrics(ArrayView[@moonbitstack/moontask/spec.QueueInfo], dead_count? : Int64) -> String
 
 // Errors
 
@@ -13,10 +14,11 @@ import {
 pub struct Admin {
   app : @moontask.App
   inspector : &@moonbitstack/moontask/spec.Inspector?
+  dlq : &@moonbitstack/moontask/spec.DeadLetterStore?
   frames : Int32
   interval : Int64
 }
-pub fn Admin::new(@moontask.App, inspector? : &@moonbitstack/moontask/spec.Inspector, frames? : Int32, interval? : Int64) -> Self
+pub fn Admin::new(@moontask.App, inspector? : &@moonbitstack/moontask/spec.Inspector, dlq? : &@moonbitstack/moontask/spec.DeadLetterStore, frames? : Int32, interval? : Int64) -> Self
 pub fn Admin::to_asgi(Self) -> async (@moonbitstack/moonasgi/spec.Scope, async () -> @moonbitstack/moonasgi/spec.Event, async (@moonbitstack/moonasgi/spec.Event) -> Unit) -> Unit
 
 // Type aliases

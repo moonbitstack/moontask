@@ -14,7 +14,7 @@ source = "src"
 
 import {
   "moonbitstack/moontask@0.3.7",
-  "moonbitstack/moondb@0.5.0",
-  "moonbitstack/moonpostgres@0.8.0",
+  "moonbitstack/moondb@0.6.0",
+  "moonbitstack/moonpostgres@0.9.0",
   "moonbitlang/async@0.22.11",
 }

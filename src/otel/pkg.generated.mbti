@@ -1,0 +1,32 @@
+// Generated file, DON'T EDIT IT
+package "moonbitstack/moontask/otel"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitstack/moontask/spec",
+}
+
+// Values
+pub fn extract_headers(Array[(String, String)]) -> TraceCarrier
+
+pub fn inject_headers(Array[(String, String)], TraceCarrier) -> Array[(String, String)]
+
+pub fn is_valid_trace(TraceCarrier) -> Bool
+
+pub fn messaging_attributes(String, @spec.Message) -> Array[(String, String)]
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct TraceCarrier {
+  traceparent : String?
+  tracestate : String?
+}
+pub fn TraceCarrier::equal(Self, Self) -> Bool
+pub fn TraceCarrier::not_equal(Self, Self) -> Bool
+pub fn TraceCarrier::to_repr(Self) -> @debug.Repr
+
+// Type aliases
+
+// Traits

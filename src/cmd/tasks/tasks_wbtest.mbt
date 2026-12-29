@@ -14,7 +14,7 @@ fn flat(code : String) -> String {
 
 ///|
 fn generate(source : String) -> String raise {
-  flat(@gen.render(Annotated::{ }, [("m.mbt", source)]))
+  flat(@gen.render(@codegen.Annotated::new(), [("m.mbt", source)]))
 }
 
 ///|
@@ -109,6 +109,16 @@ test "a plain function is a task too, wrapped in the closure the worker runs" {
   assert_true(
     code.contains(flat("(arg : Int, _ : @moontask.Context) => double(arg)")),
   )
+}
+
+///|
+test "TK12: #task.job, #task.workflow, and #task.cron are supported alongside #task.def" {
+  let code = generate(
+    "#task.job(queue=\"jobs\")\npub async fn work(x : Int) -> Int {\n  x\n}\n\n#task.workflow(name=\"wf.run\")\npub async fn pipe(x : Int) -> Int {\n  x\n}\n\n#task.cron(expr=\"0 * * * *\", overlap=\"Skip\")\npub async fn hourly() -> Unit {\n  ()\n}",
+  )
+  assert_true(code.contains(flat("work : @moontask.Task[Int, Int]")))
+  assert_true(code.contains(flat("pipe : @moontask.Task[Int, Int]")))
+  assert_true(code.contains(flat("hourly : @moontask.Task[Unit, Unit]")))
 }
 
 ///|
