@@ -1,6 +1,6 @@
 name = "moonbitstack/moontask"
 
-version = "0.6.0"
+version = "0.6.1"
 
 readme = "README.md"
 

@@ -135,3 +135,119 @@ pub fn is_terminal_retry(
 } {
   retries >= max_retries
 }
+
+///|
+#proof_pure
+pub fn lease_is_active(now : Int32, expires_at : Int32) -> Bool {
+  now < expires_at
+}
+
+///|
+#proof_pure
+pub fn outbox_conserved(pending : Int32, sent : Int32, total : Int32) -> Bool {
+  pending >= 0 && sent >= 0 && pending + sent == total
+}
+
+///|
+pub fn fencing_rejects_stale(
+  epoch : Int32,
+  current : Int32,
+) -> Bool where {
+  proof_require: current >= 0,
+  proof_ensure: r => {
+    if epoch <= 0 || epoch < current {
+      r == false
+    } else {
+      r == true
+    }
+  },
+} {
+  epoch > 0 && epoch >= current
+}
+
+///|
+pub fn lease_allows_takeover(
+  same_owner : Bool,
+  now : Int32,
+  expires_at : Int32,
+) -> Bool where {
+  proof_require: now >= 0 && expires_at >= 0,
+  proof_ensure: r => {
+    if !same_owner && lease_is_active(now, expires_at) {
+      r == false
+    } else {
+      r == true
+    }
+  },
+} {
+  same_owner || !lease_is_active(now, expires_at)
+}
+
+///|
+pub fn outbox_pending_after_flush(
+  pending : Int32,
+  sent : Int32,
+  total : Int32,
+  batch : Int32,
+) -> Int32 where {
+  proof_require: pending >= 0 &&
+  sent >= 0 &&
+  pending + sent == total &&
+  batch >= 0 &&
+  batch <= pending &&
+  total <= 1000000000,
+  proof_ensure: r => r >= 0 && r + sent + batch == total,
+} {
+  pending - batch
+}
+
+///|
+pub fn dedup_claim_accepts(
+  now : Int32,
+  expires_at : Int32,
+) -> Bool where {
+  proof_require: now >= 0 && expires_at >= 0,
+  proof_ensure: r => r == !dedup_conflict(now, expires_at),
+} {
+  !dedup_conflict(now, expires_at)
+}
+
+///|
+pub fn retry_next_state(
+  retries : Int32,
+  max_retries : Int32,
+  refused : Bool,
+) -> Int32 where {
+  proof_require: retries >= 0 && max_retries >= 0,
+  proof_ensure: r => {
+    if refused || retries >= max_retries {
+      r == 2
+    } else {
+      r == 1
+    }
+  },
+} {
+  if refused || retries >= max_retries {
+    2
+  } else {
+    1
+  }
+}
+
+///|
+pub fn saga_compensate_step(
+  completed : Int32,
+  compensated : Int32,
+) -> Int32 where {
+  proof_require: completed >= 1 &&
+  completed <= 10000 &&
+  compensated >= 0 &&
+  compensated < completed,
+  proof_ensure: r => {
+    r == compensated + 1 &&
+    r <= completed &&
+    completed - r < completed - compensated
+  },
+} {
+  compensated + 1
+}

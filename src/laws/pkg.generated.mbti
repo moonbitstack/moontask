@@ -8,19 +8,35 @@ pub fn can_dispatch(Int32, Int32) -> Bool
 
 pub fn clamp_backoff_ms(Int32, Int32) -> Int32
 
+pub fn dedup_claim_accepts(Int32, Int32) -> Bool
+
 pub fn dedup_conflict(Int32, Int32) -> Bool
 
 pub fn fencing_accepts(Int32, Int32) -> Bool
 
+pub fn fencing_rejects_stale(Int32, Int32) -> Bool
+
 pub fn is_terminal_retry(Int32, Int32) -> Bool
 
+pub fn lease_allows_takeover(Bool, Int32, Int32) -> Bool
+
+pub fn lease_is_active(Int32, Int32) -> Bool
+
 pub fn next_epoch_strict(Int32) -> Int32
+
+pub fn outbox_conserved(Int32, Int32, Int32) -> Bool
+
+pub fn outbox_pending_after_flush(Int32, Int32, Int32, Int32) -> Int32
 
 pub fn overlap_should_buffer(Int32, Bool) -> Bool
 
 pub fn overlap_should_fire(Int32, Bool) -> Bool
 
 pub fn retry_budget_step(Int32) -> Int32
+
+pub fn retry_next_state(Int32, Int32, Bool) -> Int32
+
+pub fn saga_compensate_step(Int32, Int32) -> Int32
 
 pub fn saga_compensated_remaining(Int32, Int32) -> Int32
 
