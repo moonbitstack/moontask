@@ -40,6 +40,14 @@ pub fn Admin::to_asgi(self : Admin) -> @moonasgi.AsgiApp {
           400,
           Json::object({ "error": Json::string("websocket is not served here") }),
         )
+      @spec.Scope::WebTransport(_) =>
+        self.send_json(
+          send,
+          400,
+          Json::object({
+            "error": Json::string("webtransport is not served here"),
+          }),
+        )
     }
   }
 }
@@ -129,7 +137,7 @@ async fn Admin::handle_http(
         self.send_json(send, 200, Json::object({ "revoked": Json::string(id) }))
       } else if path.has_prefix("/api/tasks/") {
         let name = after(path, "/api/tasks/")
-        let args = @moonjson.loads(body, @moonjson.commented) catch {
+        let args = @moonjson.loads(body, flavor=@moonjson.commented) catch {
           _ => raise @tspec.Refused::Malformed(got=body)
         }
         let handle = self.app.send(name, args) catch {

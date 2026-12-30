@@ -170,7 +170,7 @@ pub fn Message::from_celery(
     Some(String(encoded)) =>
       @moonjson.loads(
         @utf8.decode_lossy(@base64.decode(encoded)[:]),
-        @moonjson.strict,
+        flavor=@moonjson.strict,
       ) catch {
         _ => raise Refused::Malformed(got="the body is not base64 of json")
       }

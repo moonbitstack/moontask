@@ -20,7 +20,7 @@ pub fn encode_dead(entry : @spec.DeadLetter) -> String {
 ///|
 /// Decode a `DeadLetter` record from JSON.
 pub fn decode_dead(text : String) -> @spec.DeadLetter raise @spec.Refused {
-  let parsed = @moonjson.loads(text, @moonjson.commented) catch {
+  let parsed = @moonjson.loads(text, flavor=@moonjson.commented) catch {
     _ => raise @spec.Refused::Malformed(got=text)
   }
   let obj = match parsed {

@@ -133,7 +133,7 @@ async fn Broker::promote(
     }
     if claimed == 1L {
       let target = if self.keys.is_celery() {
-        let decoded = @moonjson.loads(payload, @moonjson.commented) catch {
+        let decoded = @moonjson.loads(payload, flavor=@moonjson.commented) catch {
           _ => Json::null()
         }
         let priority = match decoded {
@@ -252,7 +252,7 @@ async fn Broker::claim_celery(
         None => continue
       }
       let text = @utf8.decode_lossy(bytes[:])
-      let decoded = @moonjson.loads(text, @moonjson.commented) catch {
+      let decoded = @moonjson.loads(text, flavor=@moonjson.commented) catch {
         _ => {
           self.unclaim(queue, text)
           raise @spec.Refused::Malformed(got=text)

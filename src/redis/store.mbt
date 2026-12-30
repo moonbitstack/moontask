@@ -52,14 +52,14 @@ pub impl @spec.Backend for Store with fn fetch(self : Store, id : String) -> @sp
       if self.keys.is_celery() {
         return Some(
           @spec.Outcome::from_celery(
-            @moonjson.loads(text, @moonjson.commented) catch {
+            @moonjson.loads(text, flavor=@moonjson.commented) catch {
               _ => raise @spec.Refused::Malformed(got=text)
             },
           ),
         )
       }
       let outcome : @spec.Outcome = @json.from_json(
-        @moonjson.loads(text, @moonjson.commented) catch {
+        @moonjson.loads(text, flavor=@moonjson.commented) catch {
           _ => raise @spec.Refused::Malformed(got=text)
         },
       ) catch {
@@ -173,7 +173,7 @@ pub impl @spec.Counter for Store with fn settle(
   let values = []
   let mut failure = None
   for text in entries {
-    let decoded = @moonjson.loads(text, @moonjson.commented) catch {
+    let decoded = @moonjson.loads(text, flavor=@moonjson.commented) catch {
       _ => Json::null()
     }
     let parts = match decoded {

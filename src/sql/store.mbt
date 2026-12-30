@@ -131,7 +131,7 @@ fn cell_is_null(row : @moondb.Row, index : Int32) -> Bool raise @spec.Refused {
 /// A JSON column.
 fn cell_json(row : @moondb.Row, index : Int32) -> Json raise @spec.Refused {
   let text = cell_text(row, index)
-  @moonjson.loads(text, @moonjson.commented) catch {
+  @moonjson.loads(text, flavor=@moonjson.commented) catch {
     _ => raise @spec.Refused::Malformed(got=text)
   }
 }

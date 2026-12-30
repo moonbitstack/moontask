@@ -4,7 +4,7 @@ package "moonbitstack/moontask/flow"
 import {
   "moonbitlang/core/debug",
   "moonbitlang/core/json",
-  "moonbitstack/moonstate",
+  "moonbitstack/moonstate/spec",
   "moonbitstack/moontask",
 }
 
@@ -41,7 +41,7 @@ pub struct Flow {
   schedule : @moontask.Schedule?
   catchup : Bool
   steps : Array[Step]
-  mut saver : &@moonstate.Saver?
+  mut saver : &@spec.Saver?
   mut recorder : &Recorder?
   mut last : Int64?
 }
@@ -49,7 +49,7 @@ pub async fn Flow::backfill(Self, @moontask.App, start~ : Int64, end~ : Int64) -
 pub async fn Flow::catchup(Self, @moontask.App, now~ : Int64) -> Array[Run]
 pub fn Flow::deps_of(Self, String) -> Array[String]?
 pub fn Flow::id(Self) -> String
-pub fn Flow::keep(Self, &@moonstate.Saver) -> Unit
+pub fn Flow::keep(Self, &@spec.Saver) -> Unit
 pub fn Flow::new(String, schedule? : @moontask.Schedule, catchup? : Bool) -> Self
 pub fn Flow::record(Self, &Recorder) -> Unit
 pub async fn Flow::run(Self, @moontask.App, Int64, input? : @json.Json) -> Run

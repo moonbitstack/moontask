@@ -111,7 +111,7 @@ async fn Broker::restore(
   self : Broker,
   text : String,
 ) -> Unit raise @spec.Refused {
-  let entry = @moonjson.loads(text, @moonjson.commented) catch {
+  let entry = @moonjson.loads(text, flavor=@moonjson.commented) catch {
     _ => raise @spec.Refused::Malformed(got=text)
   }
   let parts = match entry {

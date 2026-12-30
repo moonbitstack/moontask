@@ -253,7 +253,7 @@ fn Message::read(
 /// this is the entry a broker uses, so a bad payload is refused in this
 /// library's terms rather than in the JSON module's.
 pub fn Message::parse(text : StringView) -> Message raise Refused {
-  let json = @moonjson.loads(text, @moonjson.strict) catch {
+  let json = @moonjson.loads(text, flavor=@moonjson.strict) catch {
     error => raise Refused::Malformed(got=error.message())
   }
   read_message(json) catch {

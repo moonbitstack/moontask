@@ -53,7 +53,7 @@ pub impl @spec.Inspector for Broker with fn queues(self : Broker) -> Array[
       error => raise @spec.Refused::Transport(got=@debug.to_string(error))
     }
     for entry in held {
-      let decoded = @moonjson.loads(entry.1, @moonjson.commented) catch {
+      let decoded = @moonjson.loads(entry.1, flavor=@moonjson.commented) catch {
         _ => Json::null()
       }
       let parts = match decoded {
